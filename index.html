@@ -46,11 +46,41 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
-<button id="iniciar">INICIAR GPS</button><button class="stop" id="parar">PARAR GPS</button>
+<button id="iniciar" type="button">INICIAR GPS</button><button class="stop" id="parar" type="button">PARAR GPS</button>
+<script>
+(function(){
+ let gpsTimer=null,gpsAtivo=false,gpsPendente=false;
+ const byId=id=>document.getElementById(id);
+ function erro(msg){byId('status').textContent=msg;byId('gpsDetalhe').textContent='Confira a permissão de localização do Chrome e se a localização do aparelho está ligada.';}
+ function ler(){
+  if(!gpsAtivo||gpsPendente)return;
+  if(!window.isSecureContext){erro('Abra o ALERTA-SEGURO pelo endereço HTTPS.');return;}
+  if(!navigator.geolocation){erro('Este navegador não disponibiliza geolocalização.');return;}
+  gpsPendente=true;
+  navigator.geolocation.getCurrentPosition(p=>{
+   gpsPendente=false;
+   try{
+    if(typeof window.__alertaSeguroAtualizar==='function'){window.__alertaSeguroAtualizar(p);return;}
+    const c=p.coords,lat=c.latitude,lon=c.longitude,acc=c.accuracy;
+    byId('status').textContent='GPS ATIVO';byId('hora').textContent=new Date(p.timestamp).toLocaleString('pt-BR');byId('decorrido').textContent='Atualizada agora';
+    byId('lat').textContent=lat.toFixed(6);byId('lon').textContent=lon.toFixed(6);byId('prec').textContent='± '+Math.round(acc)+' metros';
+    byId('gpsDetalhe').textContent='Precisão estimada: '+Math.round(acc)+' metros.';
+    const b=byId('abrirMapa');b.disabled=false;b.dataset.url='https://www.google.com/maps?q='+lat+','+lon;
+    const f=byId('mapFrame');if(f)f.src='https://maps.google.com/maps?q='+lat+','+lon+'&z=16&output=embed';
+    const h=JSON.parse(localStorage.getItem('alertaSeguroHistoricoGPS')||'[]');h.unshift({timestamp:p.timestamp,lat:lat,lon:lon,accuracy:acc});localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(h.slice(0,30)));
+   }catch(e){erro('Falha ao atualizar a tela: '+e.message);}
+  },e=>{gpsPendente=false;const m={1:'Permissão de localização negada. Autorize o Chrome nas configurações.',2:'Localização indisponível. Ative a localização do aparelho e tente novamente.',3:'O GPS demorou demais. Tente novamente em local aberto.'};erro(m[e.code]||('Erro de GPS: '+e.message));},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ }
+ window.alertaSeguroIniciarGPS=()=>{byId('status').textContent='Botão acionado. Solicitando localização...';if(gpsAtivo)return;gpsAtivo=true;ler();gpsTimer=setInterval(ler,5000);};
+ window.alertaSeguroPararGPS=()=>{gpsAtivo=false;gpsPendente=false;if(gpsTimer!==null)clearInterval(gpsTimer);gpsTimer=null;byId('status').textContent='GPS parado';};
+ byId('iniciar').addEventListener('click',window.alertaSeguroIniciarGPS);
+ byId('parar').addEventListener('click',window.alertaSeguroPararGPS);
+})();
+</script>
 <div class="last-reading"><span class="label">ÚLTIMA LEITURA DO GPS</span><strong id="hora">Aguardando GPS</strong><span id="decorrido">Ainda não há leitura</span></div>
 <div class="data">Latitude: <b id="lat">--</b><br>Longitude: <b id="lon">--</b><br>Precisão: <b id="prec">--</b></div><button id="abrirMapa" disabled>ABRIR LOCALIZAÇÃO NO GOOGLE MAPS</button><p class="small" id="gpsDetalhe">Aguardando a primeira leitura válida do GPS.</p>
 </section>
-<section class="card"><h3>Minha localização</h3><div id="map"></div></section>
+<section class="card"><h3>Minha localização</h3><iframe id="mapFrame" title="Mapa da localização" src="https://maps.google.com/maps?q=Sao%20Paulo&z=11&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:250px;border:0;border-radius:13px"></iframe><p class="small">O mapa será centralizado na sua posição assim que o GPS fizer a primeira leitura.</p></section>
 <section class="card">
 <h3>Área de atenção personalizada</h3>
 <p>Marque sua localização atual como centro de uma área que deseja observar. O aplicativo avisará quando o GPS detectar entrada nessa área. Esta é uma configuração pessoal, não uma avaliação oficial de risco.</p>
@@ -122,8 +152,6 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <script>
 const el=id=>document.getElementById(id);
 let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
-// Vincula o botão GPS antes de qualquer inicialização que possa falhar.
-el('iniciar').addEventListener('click',()=>{el('status').textContent='Botão GPS acionado. Verificando localização...';try{iniciar();}catch(e){el('status').textContent='Falha ao iniciar GPS: '+(e&&e.message?e.message:'erro inesperado');}});
 let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
 let zonaSalva=null, dentroZona=false, avisoGPSParado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
@@ -131,10 +159,7 @@ setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ult
 let leituras=[];
 try{leituras=JSON.parse(localStorage.getItem('alertaSeguroHistoricoGPS')||'[]');if(!Array.isArray(leituras))leituras=[];}catch(e){leituras=[];}
 function renderHistoricoGPS(){const lista=el('historicoLocal');lista.replaceChildren();if(!leituras.length){const li=document.createElement('li');li.textContent='Aguardando GPS...';lista.appendChild(li);return;}leituras.forEach(item=>{const li=document.createElement('li');const detalhe=document.createElement('span');detalhe.textContent=new Date(item.timestamp).toLocaleString('pt-BR')+' — '+item.lat.toFixed(6)+', '+item.lon.toFixed(6)+' — precisão ± '+Math.round(item.accuracy)+' m ';const link=document.createElement('a');link.href='https://www.google.com/maps?q='+item.lat+','+item.lon;link.target='_blank';link.rel='noopener';link.textContent='Abrir mapa';li.append(detalhe,link);lista.appendChild(li);});}
-if(window.L){
- map=L.map('map').setView([-23.5505,-46.6333],12);
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
-}else{el('status').textContent='Mapa indisponível; verifique sua conexão.'}
+// O mapa usa Google Maps incorporado e não depende do Leaflet.
 function distanciaMetros(a,b){
  const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
  const q=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
@@ -179,12 +204,14 @@ function verificarGPSParado(){
 }
 setInterval(verificarGPSParado,3000);
 function atualizar(p){
- const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();avisoGPSParado=false;el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';el('gpsDetalhe').textContent='Leitura recebida em '+new Date(p.timestamp).toLocaleString('pt-BR')+'. Precisão estimada: '+Math.round(c.accuracy)+' m.';el('abrirMapa').disabled=false;el('abrirMapa').dataset.url='https://www.google.com/maps?q='+c.latitude+','+c.longitude;
+ const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');
+ const frame=el('mapFrame');if(frame)frame.src='https://maps.google.com/maps?q='+c.latitude+','+c.longitude+'&z=16&output=embed';ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();avisoGPSParado=false;el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';el('gpsDetalhe').textContent='Leitura recebida em '+new Date(p.timestamp).toLocaleString('pt-BR')+'. Precisão estimada: '+Math.round(c.accuracy)+' m.';el('abrirMapa').disabled=false;el('abrirMapa').dataset.url='https://www.google.com/maps?q='+c.latitude+','+c.longitude;
  el('lat').textContent=c.latitude.toFixed(6);el('lon').textContent=c.longitude.toFixed(6);
  el('prec').textContent='± '+Math.round(c.accuracy)+' metros';
  if(map){const pos=[c.latitude,c.longitude];if(!marcador){marcador=L.marker(pos).addTo(map);circulo=L.circle(pos,{radius:c.accuracy}).addTo(map);map.setView(pos,16)}else{marcador.setLatLng(pos);circulo.setLatLng(pos);circulo.setRadius(c.accuracy)}}
  leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';avaliarZona();avaliarZona();
 }
+window.__alertaSeguroAtualizar=atualizar;
 function solicitar(){
  if(!ativo||solicitacaoPendente)return;
  solicitacaoPendente=true;
