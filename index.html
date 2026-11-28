@@ -120,7 +120,7 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 const el=id=>document.getElementById(id);
 let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
 let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
-let zonaSalva=null, dentroZona=false, avisoGPSParado=false;\nlet zonaSalva=null, dentroZona=false, avisoGPSParado=false;
+let zonaSalva=null, dentroZona=false, avisoGPSParado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 let leituras=[];
