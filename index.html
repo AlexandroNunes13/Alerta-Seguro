@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>ALERTA-SEGURO 0.7</title>
+<title>ALERTA-SEGURO 0.8</title>
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f6;margin:0;color:#183047}
 header{background:#10243a;color:white;padding:20px;text-align:center}
@@ -23,13 +23,13 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.7</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.8</strong></header>
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
 <button id="iniciar">INICIAR GPS</button><button class="stop" id="parar">PARAR GPS</button>
 <div class="last-reading"><span class="label">ÚLTIMA LEITURA DO GPS</span><strong id="hora">Aguardando GPS</strong><span id="decorrido">Ainda não há leitura</span></div>
-<div class="data">Latitude: <b id="lat">--</b><br>Longitude: <b id="lon">--</b><br>Precisão: <b id="prec">--</b></div>
+<div class="data">Latitude: <b id="lat">--</b><br>Longitude: <b id="lon">--</b><br>Precisão: <b id="prec">--</b></div><button id="abrirMapa" disabled>ABRIR LOCALIZAÇÃO NO GOOGLE MAPS</button><p class="small" id="gpsDetalhe">Aguardando a primeira leitura válida do GPS.</p>
 </section>
 <section class="card"><h3>Minha localização</h3><div id="map"></div></section>
 <section class="card">
@@ -102,7 +102,7 @@ if(window.L){
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 }else{el('status').textContent='Mapa indisponível; verifique sua conexão.'}
 function atualizar(p){
- const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';
+ const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';el('gpsDetalhe').textContent='Leitura recebida em '+new Date(p.timestamp).toLocaleString('pt-BR')+'. Precisão estimada: '+Math.round(c.accuracy)+' m.';el('abrirMapa').disabled=false;el('abrirMapa').dataset.url='https://www.google.com/maps?q='+c.latitude+','+c.longitude;
  el('lat').textContent=c.latitude.toFixed(6);el('lon').textContent=c.longitude.toFixed(6);
  el('prec').textContent='± '+Math.round(c.accuracy)+' metros';
  if(map){const pos=[c.latitude,c.longitude];if(!marcador){marcador=L.marker(pos).addTo(map);circulo=L.circle(pos,{radius:c.accuracy}).addTo(map);map.setView(pos,16)}else{marcador.setLatLng(pos);circulo.setLatLng(pos);circulo.setRadius(c.accuracy)}}
@@ -112,7 +112,7 @@ function atualizar(p){
 function solicitar(){
  if(!ativo||solicitacaoPendente)return;
  solicitacaoPendente=true;
- navigator.geolocation.getCurrentPosition(p=>{solicitacaoPendente=false;if(ativo)atualizar(p)},e=>{solicitacaoPendente=false;el('status').textContent='Erro GPS: '+e.message},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ navigator.geolocation.getCurrentPosition(p=>{solicitacaoPendente=false;if(ativo)atualizar(p)},e=>{solicitacaoPendente=false;el('status').textContent='Erro GPS: '+e.message;el('gpsDetalhe').textContent='Verifique a permissão de localização, o GPS do aparelho e a conexão.'},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
 }
 function iniciar(){
  if(!navigator.geolocation){el('status').textContent='GPS não disponível neste navegador.';return}
@@ -231,6 +231,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-carregarContato();restaurarJornada();el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();restaurarJornada();el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
