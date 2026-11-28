@@ -49,6 +49,16 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 </section>
 <section class="card"><h3>Minha localização</h3><div id="map"></div></section>
 <section class="card">
+<h3>Área de atenção personalizada</h3>
+<p>Marque sua localização atual como centro de uma área que deseja observar. O aplicativo avisará quando o GPS detectar entrada nessa área. Esta é uma configuração pessoal, não uma avaliação oficial de risco.</p>
+<label for="raioZona">Raio da área (metros)</label>
+<select id="raioZona"><option value="200">200 metros</option><option value="500" selected>500 metros</option><option value="1000">1 quilômetro</option><option value="2000">2 quilômetros</option></select>
+<button id="marcarZona">MARCAR ÁREA NA MINHA LOCALIZAÇÃO ATUAL</button>
+<button id="removerZona" class="stop">REMOVER ÁREA</button>
+<div id="estadoZona" class="zone-info" role="status" aria-live="polite">Nenhuma área personalizada cadastrada.</div>
+<p class="small">A detecção funciona enquanto esta página estiver aberta e o GPS estiver ativo. Não há consulta a dados policiais ou alertas oficiais.</p>
+</section>
+<section class="card">
 <h3>Emergência</h3>
 <p>Use o botão SOS somente se precisar pedir ajuda. Você poderá confirmar e compartilhar sua localização manualmente.</p>
 <button id="sos" class="sos">🆘 SOS — PEDIR AJUDA</button>
@@ -109,7 +119,8 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <script>
 const el=id=>document.getElementById(id);
 let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
-let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;\nlet zonaSalva=null, dentroZona=false, avisoGPSParado=false;
+let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
+let zonaSalva=null, dentroZona=false, avisoGPSParado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 let leituras=[];
@@ -119,12 +130,55 @@ if(window.L){
  map=L.map('map').setView([-23.5505,-46.6333],12);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 }else{el('status').textContent='Mapa indisponível; verifique sua conexão.'}
+function distanciaMetros(a,b){
+ const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
+ const q=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));
+}
+function avaliarZona(){
+ if(!zonaSalva||!ultimaPosicao)return;
+ const dentro=distanciaMetros(zonaSalva,ultimaPosicao)<=zonaSalva.raio;
+ if(dentro&&!dentroZona){
+  el('estadoZona').textContent='ATENÇÃO: você entrou na área personalizada cadastrada.';
+  if(el('modo').value==='vibracao'&&navigator.vibrate)navigator.vibrate([300,150,300]);
+  else if(el('modo').value==='sonoro'){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.5);o.onended=()=>a.close();}}catch(e){}}
+ }else if(!dentro&&dentroZona){el('estadoZona').textContent='Você saiu da área personalizada. Monitoramento continua enquanto o GPS estiver ativo.';}
+ dentroZona=dentro;
+}
+function restaurarZona(){
+ try{zonaSalva=JSON.parse(localStorage.getItem('alertaSeguroZona')||'null');}catch(e){zonaSalva=null;}
+ if(zonaSalva)el('estadoZona').textContent='Área cadastrada: raio de '+zonaSalva.raio+' metros. Aguardando GPS para verificar.';
+}
+function marcarZona(){
+ if(!ultimaPosicao){el('estadoZona').textContent='Inicie o GPS e aguarde uma leitura antes de marcar a área.';return;}
+ zonaSalva={lat:ultimaPosicao.lat,lon:ultimaPosicao.lon,raio:Number(el('raioZona').value)};
+ try{localStorage.setItem('alertaSeguroZona',JSON.stringify(zonaSalva));el('estadoZona').textContent='Área personalizada salva com raio de '+zonaSalva.raio+' metros ao redor da sua localização atual.';dentroZona=false;avaliarZona();}
+ catch(e){el('estadoZona').textContent='Não foi possível salvar a área neste aparelho.';}
+}
+function removerZona(){
+ zonaSalva=null;dentroZona=false;
+ try{localStorage.removeItem('alertaSeguroZona');}catch(e){}
+ el('estadoZona').textContent='Área personalizada removida.';
+}
+function verificarGPSParado(){
+ if(!ativo||!ultimaLeitura)return;
+ const parado=Date.now()-ultimaLeitura>15000;
+ if(parado&&!avisoGPSParado){
+  avisoGPSParado=true;
+  el('status').textContent='ATENÇÃO: GPS sem atualização há mais de 15 segundos.';
+  el('gpsDetalhe').textContent='Confira a permissão de localização, o sinal GPS e a conexão. O acompanhamento pode estar desatualizado.';
+  el('aviso').textContent='ALERTA: a última posição pode não representar sua localização atual.';
+  if(el('modo').value==='vibracao'&&navigator.vibrate)navigator.vibrate([250,120,250]);
+  else if(el('modo').value==='sonoro'){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.5);o.onended=()=>a.close();}}catch(e){}}
+ }else if(!parado&&avisoGPSParado){avisoGPSParado=false;el('status').textContent='GPS ATIVO';el('gpsDetalhe').textContent='GPS voltou a atualizar normalmente.';}
+}
+setInterval(verificarGPSParado,3000);
 function atualizar(p){
  const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();avisoGPSParado=false;el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';el('gpsDetalhe').textContent='Leitura recebida em '+new Date(p.timestamp).toLocaleString('pt-BR')+'. Precisão estimada: '+Math.round(c.accuracy)+' m.';el('abrirMapa').disabled=false;el('abrirMapa').dataset.url='https://www.google.com/maps?q='+c.latitude+','+c.longitude;
  el('lat').textContent=c.latitude.toFixed(6);el('lon').textContent=c.longitude.toFixed(6);
  el('prec').textContent='± '+Math.round(c.accuracy)+' metros';
  if(map){const pos=[c.latitude,c.longitude];if(!marcador){marcador=L.marker(pos).addTo(map);circulo=L.circle(pos,{radius:c.accuracy}).addTo(map);map.setView(pos,16)}else{marcador.setLatLng(pos);circulo.setLatLng(pos);circulo.setRadius(c.accuracy)}}
- leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';avaliarZona();
+ leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';avaliarZona();avaliarZona();
 }
 function solicitar(){
  if(!ativo||solicitacaoPendente)return;
@@ -248,6 +302,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
