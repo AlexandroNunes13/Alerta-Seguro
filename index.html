@@ -122,6 +122,8 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <script>
 const el=id=>document.getElementById(id);
 let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
+// Vincula o botão GPS antes de qualquer inicialização que possa falhar.
+el('iniciar').addEventListener('click',()=>{el('status').textContent='Botão GPS acionado. Verificando localização...';try{iniciar();}catch(e){el('status').textContent='Falha ao iniciar GPS: '+(e&&e.message?e.message:'erro inesperado');}});
 let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
 let zonaSalva=null, dentroZona=false, avisoGPSParado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
@@ -195,8 +197,7 @@ function iniciar(){
  ativo=true;el('status').textContent='Solicitando localização...';solicitar();timer=setInterval(solicitar,5000);
 }
 function parar(){ativo=false;if(timer!==null)clearInterval(timer);timer=null;el('status').textContent='GPS parado';}
-// Registra o botão do GPS imediatamente, antes das demais inicializações da tela.
-el('iniciar').addEventListener('click',()=>{el('status').textContent='Botão GPS acionado. Solicitando localização...';iniciar();});
+
 function carregarContato(){
  if(contatoSalvo){el('contatoNome').value=contatoSalvo.nome||'';el('contatoTelefone').value=contatoSalvo.telefone||'';el('contatoStatus').textContent='Contato salvo: '+contatoSalvo.nome+(contatoSalvo.telefone?' — '+contatoSalvo.telefone:'');}
 }
