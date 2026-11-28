@@ -4,27 +4,41 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>ALERTA-SEGURO 0.9</title>
+<title>ALERTA-SEGURO 1.0</title>
 <style>
-*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f6;margin:0;color:#183047}
-header{background:#10243a;color:white;padding:20px;text-align:center}
-main{padding:14px;max-width:620px;margin:auto}.card{background:white;padding:17px;border-radius:14px;margin:13px 0;box-shadow:0 2px 8px #00000010}
-button,select{width:100%;padding:14px;margin:6px 0;border:0;border-radius:9px;font-size:16px}
-button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
-.data{font-size:14px;line-height:2;overflow-wrap:anywhere}
-.last-reading{background:#e8f2fb;border:2px solid #1769aa;border-radius:12px;padding:15px;margin:12px 0;text-align:center}
-.last-reading .label{display:block;font-size:13px;font-weight:bold;letter-spacing:.5px;color:#31536d}
-#hora{display:block;font-size:32px;line-height:1.25;font-weight:800;color:#10243a;margin:6px 0}
-#decorrido{display:block;font-size:14px;color:#31536d;font-weight:bold}
-#map{height:270px;border-radius:10px}
-#aviso{padding:12px;background:#edf4fa;border-radius:8px;min-height:44px}
-#historicoLocal{padding-left:22px;line-height:1.7}#historicoLocal li{margin:8px 0;overflow-wrap:anywhere}
-.small{font-size:12px;color:#526779}.sos{background:#b42318;font-size:22px;padding:20px;border:3px solid #7f1d1d}.sos-share{background:#176b45}.sos-state{padding:13px;border-radius:9px;background:#fff1f0;border:1px solid #e5a09a;line-height:1.5}
+:root{--navy:#10243a;--blue:#1769aa;--ink:#172b40;--muted:#63758a;--bg:#f3f6fa;--line:#e3eaf1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);margin:0;color:var(--ink);line-height:1.5}
+header{background:linear-gradient(135deg,#0b1d32,#123c60 58%,#1769aa);color:#fff;padding:28px 18px 32px;text-align:left;border-radius:0 0 26px 26px;box-shadow:0 8px 24px #10243a22}
+header h1{font-size:clamp(25px,6vw,34px);letter-spacing:-.7px;margin:0 0 4px;font-weight:850}header p{margin:0;color:#d7e7f5;font-size:14px}
+header strong{display:inline-flex;margin-top:16px;padding:5px 11px;border:1px solid #ffffff55;border-radius:99px;background:#ffffff18;font-size:12px;letter-spacing:.5px}
+main{padding:14px 14px 36px;max-width:700px;margin:0 auto}
+.card{background:#fff;padding:19px;border:1px solid var(--line);border-radius:18px;margin:14px 0;box-shadow:0 5px 18px #17324a0a}
+.card h3{font-size:18px;letter-spacing:-.25px;margin:0 0 12px;color:var(--navy)}.card p{color:#4d6074}
+button,select{width:100%;padding:14px 15px;margin:6px 0;border:1px solid transparent;border-radius:12px;font-size:15px;font-weight:750}
+button{background:linear-gradient(135deg,#1769aa,#12578f);color:white;box-shadow:0 4px 10px #1769aa22;cursor:pointer}button:active{transform:scale(.99)}button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+select{background:#f8fafc;border-color:#d8e2ec;color:var(--ink)}input,textarea{font:inherit}
+label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#42566b}
+.stop{background:#e8eef4;color:#42566b;box-shadow:none;border-color:#dce5ed}
+.data{font-size:14px;line-height:2.1;overflow-wrap:anywhere;color:#42566b}
+.last-reading{background:linear-gradient(135deg,#edf7ff,#f4fbff);border:1px solid #c9e3f6;border-radius:15px;padding:17px;margin:14px 0;text-align:center}
+.last-reading .label{display:block;font-size:11px;font-weight:850;letter-spacing:1px;color:#31536d}
+#hora{display:block;font-size:clamp(26px,7vw,34px);line-height:1.25;font-weight:850;color:var(--navy);margin:7px 0}#decorrido{display:block;font-size:13px;color:#31536d;font-weight:700}
+#map{height:250px;border-radius:13px;z-index:1}#aviso{padding:14px;background:#edf4fa;border:1px solid var(--line);border-radius:12px;min-height:48px;color:#28445e}
+#historicoLocal{padding-left:22px;line-height:1.7}#historicoLocal li{margin:10px 0;padding-left:3px;overflow-wrap:anywhere;color:#42566b}#historicoLocal a{font-weight:750;color:var(--blue)}
+.small{font-size:12px;color:var(--muted)!important;line-height:1.55}
+.sos{background:linear-gradient(135deg,#d92d20,#a71912);font-size:20px;padding:19px;border:0;border-radius:14px;box-shadow:0 6px 16px #b4231833}
+.sos-share{background:linear-gradient(135deg,#168653,#11643e)}
+.sos-state{padding:13px;border-radius:12px;background:#fff5f4;border:1px solid #f0c5c0;line-height:1.55;color:#71352f;margin:9px 0}
+#contatoNome,#contatoTelefone,#destinoJornada{width:100%;padding:13px;border:1px solid #d8e2ec;border-radius:11px;background:#fbfcfe}
+#textoSOS{font:inherit}
+@media(min-width:560px){main{padding-top:20px}.card{padding:22px}}
+@media(prefers-reduced-motion:no-preference){.card{animation:rise .35s ease both}@keyframes rise{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.9</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.0 · PROTÓTIPO</strong></header>
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
