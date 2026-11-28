@@ -71,7 +71,9 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const el=id=>document.getElementById(id);
-let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;\nlet contatoSalvo=null;\ntry{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
+let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
+let contatoSalvo=null;
+try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 const leituras=[];
 if(window.L){
@@ -124,7 +126,9 @@ function acionarSOS(){
 async function compartilharSOS(){
  if(!sosConfirmado||!ultimaPosicao)return;
  const link='https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon;
- const horario=new Date().toLocaleString('pt-BR');\n const pessoa=contatoSalvo?'Contato de confiança: '+contatoSalvo.nome+(contatoSalvo.telefone?' ('+contatoSalvo.telefone+')':'')+'. ':' ';\n const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
+ const horario=new Date().toLocaleString('pt-BR');
+ const pessoa=contatoSalvo?'Contato de confiança: '+contatoSalvo.nome+(contatoSalvo.telefone?' ('+contatoSalvo.telefone+')':'')+'. ':' ';
+ const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
  try{
   if(navigator.share){await navigator.share({title:'ALERTA-SEGURO — pedido de ajuda',text:mensagem,url:link});registrarAlerta('Compartilhamento concluído pelo menu do aparelho.');el('sosEstado').textContent='Compartilhamento concluído. Verifique o aplicativo escolhido.';}
   else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(mensagem);el('sosEstado').textContent='Mensagem copiada. Abra seu aplicativo de mensagens e envie para '+(contatoSalvo?contatoSalvo.nome:'seu contato de confiança')+'.';registrarAlerta('Mensagem copiada para envio manual.');}
