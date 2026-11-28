@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>ALERTA-SEGURO 0.5</title>
+<title>ALERTA-SEGURO 0.6</title>
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f6;margin:0;color:#183047}
 header{background:#10243a;color:white;padding:20px;text-align:center}
@@ -23,7 +23,7 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.5</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.6</strong></header>
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
@@ -55,6 +55,21 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <p id="contatoStatus" class="small" role="status">Nenhum contato cadastrado.</p>
 </section>
 <section class="card">
+<h3>Acompanhamento de segurança</h3>
+<p>Inicie uma jornada e defina quando espera chegar. Mantenha esta página aberta para acompanhar a contagem regressiva.</p>
+<label for="destinoJornada">Destino (opcional)</label>
+<input id="destinoJornada" type="text" placeholder="Ex.: Casa, trabalho..." style="width:100%;padding:12px;border:1px solid #b8c6d3;border-radius:8px">
+<label for="prazoJornada">Tempo previsto até chegar</label>
+<select id="prazoJornada">
+<option value="15">15 minutos</option><option value="30" selected>30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1 hora e 30 minutos</option><option value="120">2 horas</option>
+</select>
+<button id="iniciarJornada">INICIAR JORNADA</button>
+<button id="cheguei" class="sos-share" disabled>JÁ CHEGUEI COM SEGURANÇA</button>
+<button id="compartilharJornada" disabled>COMPARTILHAR PLANO DA JORNADA</button>
+<div id="estadoJornada" class="sos-state" role="status" aria-live="polite">Nenhuma jornada em andamento.</div>
+<p class="small">Importante: este protótipo só atualiza a contagem enquanto a página estiver aberta e ativa. Não garante alertas em segundo plano, monitoramento contínuo ou envio automático de pedidos de ajuda.</p>
+</section>
+<section class="card">
 <h3>Histórico de alertas</h3>
 <div id="historicoSOS">Nenhum alerta compartilhado nesta sessão.</div>
 </section>
@@ -76,7 +91,7 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <script>
 const el=id=>document.getElementById(id);
 let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
-let contatoSalvo=null;
+let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='';
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 const leituras=[];
@@ -140,6 +155,43 @@ async function compartilharSOS(){
   else{window.prompt('Copie e envie esta mensagem ao seu contato:',mensagem);}
  }catch(e){if(e.name!=='AbortError')el('sosEstado').textContent='Não foi possível abrir o compartilhamento. Tente novamente.';}
 }
+function atualizarJornada(){
+ if(!jornadaFim)return;
+ const restante=jornadaFim-Date.now();
+ if(restante<=0){
+  clearInterval(jornadaTimer);jornadaTimer=null;
+  el('estadoJornada').textContent='PRAZO DE CHEGADA ATINGIDO. Se estiver tudo bem, toque em JÁ CHEGUEI COM SEGURANÇA. Se precisar de ajuda, use o botão SOS.';
+  el('estadoJornada').style.background='#fff1f0';
+  if(el('modo').value==='vibracao'&&navigator.vibrate)navigator.vibrate([300,150,300]);
+  else if(el('modo').value==='sonoro'){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.6);o.onended=()=>a.close();}}catch(e){}}
+  return;
+ }
+ const min=Math.floor(restante/60000),seg=Math.floor((restante%60000)/1000);
+ el('estadoJornada').textContent='JORNADA EM ANDAMENTO'+(jornadaDestino?' — Destino: '+jornadaDestino:'')+'. Tempo restante: '+String(min).padStart(2,'0')+':'+String(seg).padStart(2,'0')+'. Previsão: '+new Date(jornadaFim).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';
+}
+function iniciarJornada(){
+ const minutos=Number(el('prazoJornada').value);
+ if(!minutos||minutos<1)return;
+ jornadaDestino=el('destinoJornada').value.trim();
+ jornadaFim=Date.now()+minutos*60000;
+ if(jornadaTimer)clearInterval(jornadaTimer);
+ el('cheguei').disabled=false;el('compartilharJornada').disabled=false;
+ atualizarJornada();jornadaTimer=setInterval(atualizarJornada,1000);
+}
+function finalizarJornada(){
+ if(jornadaTimer)clearInterval(jornadaTimer);
+ jornadaTimer=null;jornadaFim=null;
+ el('estadoJornada').textContent='JORNADA FINALIZADA. Que bom que chegou com segurança!';
+ el('estadoJornada').style.background='#edf8f1';
+ el('cheguei').disabled=true;el('compartilharJornada').disabled=true;
+}
+async function compartilharJornada(){
+ const previsao=jornadaFim?new Date(jornadaFim).toLocaleString('pt-BR'):'';
+ const local=ultimaPosicao?' Minha última localização: https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon+'.':' Ainda não há localização GPS registrada.';
+ const msg='ACOMPANHAMENTO DE SEGURANÇA — ALERTA-SEGURO. '+(jornadaDestino?'Destino: '+jornadaDestino+'. ':'')+'Previsão de chegada: '+previsao+'.'+local+' Contato de confiança: '+(contatoSalvo?contatoSalvo.nome:'não cadastrado')+'.';
+ try{if(navigator.share)await navigator.share({title:'Minha jornada — ALERTA-SEGURO',text:msg});else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(msg);el('estadoJornada').textContent='Plano da jornada copiado. Cole e envie ao seu contato.';}else window.prompt('Copie o plano da jornada:',msg);}
+ catch(e){if(e.name!=='AbortError')el('estadoJornada').textContent='Não foi possível abrir o compartilhamento.';}
+}
 async function testar(){
  const modo=el('modo').value;
  if(modo==='sonoro'){
@@ -152,6 +204,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+carregarContato();el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
