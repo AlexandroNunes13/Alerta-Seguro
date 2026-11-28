@@ -38,6 +38,10 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <button id="sos" class="sos">🆘 SOS — PEDIR AJUDA</button>
 <div id="sosEstado" class="sos-state" role="status" aria-live="polite">SOS não acionado.</div>
 <button id="compartilhar" class="sos-share" disabled>COMPARTILHAR MINHA LOCALIZAÇÃO</button>
+<div id="previaSOS" class="sos-state" hidden>
+<strong>Prévia da mensagem SOS</strong>
+<textarea id="textoSOS" readonly rows="5" style="width:100%;margin-top:8px;padding:10px;border:1px solid #b8c6d3;border-radius:8px"></textarea>
+</div>
 <p class="small">Este protótipo não envia alertas automaticamente à polícia, ao SAMU ou a contatos. O compartilhamento depende da sua confirmação no celular.</p>
 </section>
 <section class="card">
@@ -128,7 +132,7 @@ async function compartilharSOS(){
  const link='https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon;
  const horario=new Date().toLocaleString('pt-BR');
  const pessoa=contatoSalvo?'Contato de confiança: '+contatoSalvo.nome+(contatoSalvo.telefone?' ('+contatoSalvo.telefone+')':'')+'. ':' ';
- const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
+ const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';\n el('textoSOS').value=mensagem;el('previaSOS').hidden=false;
  try{
   if(navigator.share){await navigator.share({title:'ALERTA-SEGURO — pedido de ajuda',text:mensagem,url:link});registrarAlerta('Compartilhamento concluído pelo menu do aparelho.');el('sosEstado').textContent='Compartilhamento concluído. Verifique o aplicativo escolhido.';}
   else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(mensagem);el('sosEstado').textContent='Mensagem copiada. Abra seu aplicativo de mensagens e envie para '+(contatoSalvo?contatoSalvo.nome:'seu contato de confiança')+'.';registrarAlerta('Mensagem copiada para envio manual.');}
