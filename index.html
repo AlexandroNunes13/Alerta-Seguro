@@ -195,6 +195,8 @@ function iniciar(){
  ativo=true;el('status').textContent='Solicitando localização...';solicitar();timer=setInterval(solicitar,5000);
 }
 function parar(){ativo=false;if(timer!==null)clearInterval(timer);timer=null;el('status').textContent='GPS parado';}
+// Registra o botão do GPS imediatamente, antes das demais inicializações da tela.
+el('iniciar').addEventListener('click',()=>{el('status').textContent='Botão GPS acionado. Solicitando localização...';iniciar();});
 function carregarContato(){
  if(contatoSalvo){el('contatoNome').value=contatoSalvo.nome||'';el('contatoTelefone').value=contatoSalvo.telefone||'';el('contatoStatus').textContent='Contato salvo: '+contatoSalvo.nome+(contatoSalvo.telefone?' — '+contatoSalvo.telefone:'');}
 }
@@ -305,6 +307,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
