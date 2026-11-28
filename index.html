@@ -132,7 +132,8 @@ async function compartilharSOS(){
  const link='https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon;
  const horario=new Date().toLocaleString('pt-BR');
  const pessoa=contatoSalvo?'Contato de confiança: '+contatoSalvo.nome+(contatoSalvo.telefone?' ('+contatoSalvo.telefone+')':'')+'. ':' ';
- const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';\n el('textoSOS').value=mensagem;el('previaSOS').hidden=false;
+ const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
+ el('textoSOS').value=mensagem;el('previaSOS').hidden=false;
  try{
   if(navigator.share){await navigator.share({title:'ALERTA-SEGURO — pedido de ajuda',text:mensagem,url:link});registrarAlerta('Compartilhamento concluído pelo menu do aparelho.');el('sosEstado').textContent='Compartilhamento concluído. Verifique o aplicativo escolhido.';}
   else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(mensagem);el('sosEstado').textContent='Mensagem copiada. Abra seu aplicativo de mensagens e envie para '+(contatoSalvo?contatoSalvo.nome:'seu contato de confiança')+'.';registrarAlerta('Mensagem copiada para envio manual.');}
