@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>ALERTA-SEGURO 0.4</title>
+<title>ALERTA-SEGURO 0.5</title>
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f6;margin:0;color:#183047}
 header{background:#10243a;color:white;padding:20px;text-align:center}
@@ -23,7 +23,7 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.4</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.5</strong></header>
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
@@ -39,6 +39,20 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <div id="sosEstado" class="sos-state" role="status" aria-live="polite">SOS não acionado.</div>
 <button id="compartilhar" class="sos-share" disabled>COMPARTILHAR MINHA LOCALIZAÇÃO</button>
 <p class="small">Este protótipo não envia alertas automaticamente à polícia, ao SAMU ou a contatos. O compartilhamento depende da sua confirmação no celular.</p>
+</section>
+<section class="card">
+<h3>Contato de confiança</h3>
+<p>Cadastre um contato para consultar quando precisar compartilhar o pedido de ajuda. Os dados ficam salvos somente neste navegador.</p>
+<label for="contatoNome">Nome do contato</label>
+<input id="contatoNome" type="text" autocomplete="name" placeholder="Ex.: Maria" style="width:100%;padding:12px;border:1px solid #b8c6d3;border-radius:8px">
+<label for="contatoTelefone">Telefone (opcional)</label>
+<input id="contatoTelefone" type="tel" autocomplete="tel" placeholder="(11) 99999-9999" style="width:100%;padding:12px;border:1px solid #b8c6d3;border-radius:8px">
+<button id="salvarContato">SALVAR CONTATO</button>
+<p id="contatoStatus" class="small" role="status">Nenhum contato cadastrado.</p>
+</section>
+<section class="card">
+<h3>Histórico de alertas</h3>
+<div id="historicoSOS">Nenhum alerta compartilhado nesta sessão.</div>
 </section>
 <section class="card">
 <h3>Modo de aviso</h3>
@@ -57,7 +71,7 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const el=id=>document.getElementById(id);
-let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
+let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;\nlet contatoSalvo=null;\ntry{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 const leituras=[];
 if(window.L){
@@ -84,6 +98,21 @@ function iniciar(){
  ativo=true;el('status').textContent='Solicitando localização...';solicitar();timer=setInterval(solicitar,5000);
 }
 function parar(){ativo=false;if(timer!==null)clearInterval(timer);timer=null;el('status').textContent='GPS parado';}
+function carregarContato(){
+ if(contatoSalvo){el('contatoNome').value=contatoSalvo.nome||'';el('contatoTelefone').value=contatoSalvo.telefone||'';el('contatoStatus').textContent='Contato salvo: '+contatoSalvo.nome+(contatoSalvo.telefone?' — '+contatoSalvo.telefone:'');}
+}
+function salvarContato(){
+ const nome=el('contatoNome').value.trim(),telefone=el('contatoTelefone').value.trim();
+ if(!nome){el('contatoStatus').textContent='Informe o nome do contato antes de salvar.';return;}
+ contatoSalvo={nome,telefone};
+ try{localStorage.setItem('alertaSeguroContato',JSON.stringify(contatoSalvo));el('contatoStatus').textContent='Contato salvo neste aparelho: '+nome+'.';}
+ catch(e){el('contatoStatus').textContent='Não foi possível salvar neste navegador.';}
+}
+function registrarAlerta(mensagem){
+ const item=document.createElement('p');item.textContent=new Date().toLocaleString('pt-BR')+' — '+mensagem;
+ const lista=el('historicoSOS');if(lista.textContent==='Nenhum alerta compartilhado nesta sessão.')lista.textContent='';
+ lista.prepend(item);while(lista.children.length>10)lista.removeChild(lista.lastChild);
+}
 function acionarSOS(){
  if(!confirm('Confirma que precisa de ajuda? Após confirmar, você poderá compartilhar sua localização pelo celular.'))return;
  sosConfirmado=true;
@@ -95,10 +124,10 @@ function acionarSOS(){
 async function compartilharSOS(){
  if(!sosConfirmado||!ultimaPosicao)return;
  const link='https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon;
- const mensagem='Preciso de ajuda. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
+ const horario=new Date().toLocaleString('pt-BR');\n const pessoa=contatoSalvo?'Contato de confiança: '+contatoSalvo.nome+(contatoSalvo.telefone?' ('+contatoSalvo.telefone+')':'')+'. ':' ';\n const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
  try{
-  if(navigator.share){await navigator.share({title:'ALERTA-SEGURO — pedido de ajuda',text:mensagem,url:link});}
-  else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(mensagem);el('sosEstado').textContent='Localização copiada. Abra seu aplicativo de mensagens e envie para seu contato de confiança.';}
+  if(navigator.share){await navigator.share({title:'ALERTA-SEGURO — pedido de ajuda',text:mensagem,url:link});registrarAlerta('Compartilhamento concluído pelo menu do aparelho.');el('sosEstado').textContent='Compartilhamento concluído. Verifique o aplicativo escolhido.';}
+  else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(mensagem);el('sosEstado').textContent='Mensagem copiada. Abra seu aplicativo de mensagens e envie para '+(contatoSalvo?contatoSalvo.nome:'seu contato de confiança')+'.';registrarAlerta('Mensagem copiada para envio manual.');}
   else{window.prompt('Copie e envie esta mensagem ao seu contato:',mensagem);}
  }catch(e){if(e.name!=='AbortError')el('sosEstado').textContent='Não foi possível abrir o compartilhamento. Tente novamente.';}
 }
@@ -114,6 +143,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
