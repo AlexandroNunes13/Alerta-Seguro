@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>ALERTA-SEGURO 0.3</title>
+<title>ALERTA-SEGURO 0.4</title>
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f6;margin:0;color:#183047}
 header{background:#10243a;color:white;padding:20px;text-align:center}
@@ -18,12 +18,12 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 #decorrido{display:block;font-size:14px;color:#31536d;font-weight:bold}
 #map{height:270px;border-radius:10px}
 #aviso{padding:12px;background:#edf4fa;border-radius:8px;min-height:44px}
-.small{font-size:12px;color:#526779}
+.small{font-size:12px;color:#526779}.sos{background:#b42318;font-size:22px;padding:20px;border:3px solid #7f1d1d}.sos-share{background:#176b45}.sos-state{padding:13px;border-radius:9px;background:#fff1f0;border:1px solid #e5a09a;line-height:1.5}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.3</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.4</strong></header>
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
@@ -32,6 +32,14 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <div class="data">Latitude: <b id="lat">--</b><br>Longitude: <b id="lon">--</b><br>Precisão: <b id="prec">--</b></div>
 </section>
 <section class="card"><h3>Minha localização</h3><div id="map"></div></section>
+<section class="card">
+<h3>Emergência</h3>
+<p>Use o botão SOS somente se precisar pedir ajuda. Você poderá confirmar e compartilhar sua localização manualmente.</p>
+<button id="sos" class="sos">🆘 SOS — PEDIR AJUDA</button>
+<div id="sosEstado" class="sos-state" role="status" aria-live="polite">SOS não acionado.</div>
+<button id="compartilhar" class="sos-share" disabled>COMPARTILHAR MINHA LOCALIZAÇÃO</button>
+<p class="small">Este protótipo não envia alertas automaticamente à polícia, ao SAMU ou a contatos. O compartilhamento depende da sua confirmação no celular.</p>
+</section>
 <section class="card">
 <h3>Modo de aviso</h3>
 <label for="modo">Escolha como deseja receber o aviso:</label>
@@ -49,7 +57,7 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const el=id=>document.getElementById(id);
-let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null;
+let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 const leituras=[];
 if(window.L){
@@ -57,7 +65,7 @@ if(window.L){
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 }else{el('status').textContent='Mapa indisponível; verifique sua conexão.'}
 function atualizar(p){
- const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaLeitura=Date.now();el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';
+ const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';
  el('lat').textContent=c.latitude.toFixed(6);el('lon').textContent=c.longitude.toFixed(6);
  el('prec').textContent='± '+Math.round(c.accuracy)+' metros';
  if(map){const pos=[c.latitude,c.longitude];if(!marcador){marcador=L.marker(pos).addTo(map);circulo=L.circle(pos,{radius:c.accuracy}).addTo(map);map.setView(pos,16)}else{marcador.setLatLng(pos);circulo.setLatLng(pos);circulo.setRadius(c.accuracy)}}
@@ -76,6 +84,24 @@ function iniciar(){
  ativo=true;el('status').textContent='Solicitando localização...';solicitar();timer=setInterval(solicitar,5000);
 }
 function parar(){ativo=false;if(timer!==null)clearInterval(timer);timer=null;el('status').textContent='GPS parado';}
+function acionarSOS(){
+ if(!confirm('Confirma que precisa de ajuda? Após confirmar, você poderá compartilhar sua localização pelo celular.'))return;
+ sosConfirmado=true;
+ el('sosEstado').textContent=ultimaPosicao
+  ? 'SOS PREPARADO. Última localização disponível: '+ultimaPosicao.lat.toFixed(6)+', '+ultimaPosicao.lon.toFixed(6)+'. Toque em COMPARTILHAR para escolher um contato ou aplicativo.'
+  : 'SOS PREPARADO, mas ainda não há localização GPS. Inicie o GPS para registrar sua posição.';
+ el('compartilhar').disabled=!ultimaPosicao;
+}
+async function compartilharSOS(){
+ if(!sosConfirmado||!ultimaPosicao)return;
+ const link='https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon;
+ const mensagem='Preciso de ajuda. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
+ try{
+  if(navigator.share){await navigator.share({title:'ALERTA-SEGURO — pedido de ajuda',text:mensagem,url:link});}
+  else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(mensagem);el('sosEstado').textContent='Localização copiada. Abra seu aplicativo de mensagens e envie para seu contato de confiança.';}
+  else{window.prompt('Copie e envie esta mensagem ao seu contato:',mensagem);}
+ }catch(e){if(e.name!=='AbortError')el('sosEstado').textContent='Não foi possível abrir o compartilhamento. Tente novamente.';}
+}
 async function testar(){
  const modo=el('modo').value;
  if(modo==='sonoro'){
@@ -88,6 +114,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);
+el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
