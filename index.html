@@ -11,7 +11,12 @@ header{background:#10243a;color:white;padding:20px;text-align:center}
 main{padding:14px;max-width:620px;margin:auto}.card{background:white;padding:17px;border-radius:14px;margin:13px 0;box-shadow:0 2px 8px #00000010}
 button,select{width:100%;padding:14px;margin:6px 0;border:0;border-radius:9px;font-size:16px}
 button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
-.data{font-size:14px;line-height:2;overflow-wrap:anywhere}#map{height:270px;border-radius:10px}
+.data{font-size:14px;line-height:2;overflow-wrap:anywhere}
+.last-reading{background:#e8f2fb;border:2px solid #1769aa;border-radius:12px;padding:15px;margin:12px 0;text-align:center}
+.last-reading .label{display:block;font-size:13px;font-weight:bold;letter-spacing:.5px;color:#31536d}
+#hora{display:block;font-size:32px;line-height:1.25;font-weight:800;color:#10243a;margin:6px 0}
+#decorrido{display:block;font-size:14px;color:#31536d;font-weight:bold}
+#map{height:270px;border-radius:10px}
 #aviso{padding:12px;background:#edf4fa;border-radius:8px;min-height:44px}
 .small{font-size:12px;color:#526779}
 </style>
@@ -23,7 +28,8 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
 <button id="iniciar">INICIAR GPS</button><button class="stop" id="parar">PARAR GPS</button>
-<div class="data">Latitude: <b id="lat">--</b><br>Longitude: <b id="lon">--</b><br>Precisão: <b id="prec">--</b><br>Atualização: <b id="hora">--</b></div>
+<div class="last-reading"><span class="label">ÚLTIMA LEITURA DO GPS</span><strong id="hora">Aguardando GPS</strong><span id="decorrido">Ainda não há leitura</span></div>
+<div class="data">Latitude: <b id="lat">--</b><br>Longitude: <b id="lon">--</b><br>Precisão: <b id="prec">--</b></div>
 </section>
 <section class="card"><h3>Minha localização</h3><div id="map"></div></section>
 <section class="card">
@@ -43,16 +49,17 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const el=id=>document.getElementById(id);
-let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false;
+let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null;
+setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 const leituras=[];
 if(window.L){
  map=L.map('map').setView([-23.5505,-46.6333],12);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 }else{el('status').textContent='Mapa indisponível; verifique sua conexão.'}
 function atualizar(p){
- const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');
+ const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaLeitura=Date.now();el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';
  el('lat').textContent=c.latitude.toFixed(6);el('lon').textContent=c.longitude.toFixed(6);
- el('prec').textContent='± '+Math.round(c.accuracy)+' metros';el('hora').textContent=horario;
+ el('prec').textContent='± '+Math.round(c.accuracy)+' metros';
  if(map){const pos=[c.latitude,c.longitude];if(!marcador){marcador=L.marker(pos).addTo(map);circulo=L.circle(pos,{radius:c.accuracy}).addTo(map);map.setView(pos,16)}else{marcador.setLatLng(pos);circulo.setLatLng(pos);circulo.setRadius(c.accuracy)}}
  leituras.unshift(horario+' — ± '+Math.round(c.accuracy)+' m');leituras.splice(5);
  el('historico').textContent=leituras.join(' | ');el('status').textContent='GPS ATIVO';
