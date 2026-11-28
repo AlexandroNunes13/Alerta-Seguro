@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>ALERTA-SEGURO 1.0</title>
+<title>ALERTA-SEGURO 1.1</title>
 <style>
 :root{--navy:#10243a;--blue:#1769aa;--ink:#172b40;--muted:#63758a;--bg:#f3f6fa;--line:#e3eaf1}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -32,13 +32,14 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 .sos-state{padding:13px;border-radius:12px;background:#fff5f4;border:1px solid #f0c5c0;line-height:1.55;color:#71352f;margin:9px 0}
 #contatoNome,#contatoTelefone,#destinoJornada{width:100%;padding:13px;border:1px solid #d8e2ec;border-radius:11px;background:#fbfcfe}
 #textoSOS{font:inherit}
+.zone-info{padding:12px;border-radius:12px;background:#eef6ff;border:1px solid #c9e3f6;color:#28445e;margin:10px 0}
 @media(min-width:560px){main{padding-top:20px}.card{padding:22px}}
 @media(prefers-reduced-motion:no-preference){.card{animation:rise .35s ease both}@keyframes rise{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.0 · PROTÓTIPO</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.1 · PROTÓTIPO</strong></header>
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
@@ -108,7 +109,7 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <script>
 const el=id=>document.getElementById(id);
 let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
-let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
+let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;\nlet zonaSalva=null, dentroZona=false, avisoGPSParado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 let leituras=[];
@@ -119,11 +120,11 @@ if(window.L){
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 }else{el('status').textContent='Mapa indisponível; verifique sua conexão.'}
 function atualizar(p){
- const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';el('gpsDetalhe').textContent='Leitura recebida em '+new Date(p.timestamp).toLocaleString('pt-BR')+'. Precisão estimada: '+Math.round(c.accuracy)+' m.';el('abrirMapa').disabled=false;el('abrirMapa').dataset.url='https://www.google.com/maps?q='+c.latitude+','+c.longitude;
+ const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();avisoGPSParado=false;el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';el('gpsDetalhe').textContent='Leitura recebida em '+new Date(p.timestamp).toLocaleString('pt-BR')+'. Precisão estimada: '+Math.round(c.accuracy)+' m.';el('abrirMapa').disabled=false;el('abrirMapa').dataset.url='https://www.google.com/maps?q='+c.latitude+','+c.longitude;
  el('lat').textContent=c.latitude.toFixed(6);el('lon').textContent=c.longitude.toFixed(6);
  el('prec').textContent='± '+Math.round(c.accuracy)+' metros';
  if(map){const pos=[c.latitude,c.longitude];if(!marcador){marcador=L.marker(pos).addTo(map);circulo=L.circle(pos,{radius:c.accuracy}).addTo(map);map.setView(pos,16)}else{marcador.setLatLng(pos);circulo.setLatLng(pos);circulo.setRadius(c.accuracy)}}
- leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';
+ leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';avaliarZona();
 }
 function solicitar(){
  if(!ativo||solicitacaoPendente)return;
@@ -247,6 +248,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
