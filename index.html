@@ -4,93 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<meta name="app-version" content="1.1">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<title>ALERTA-SEGURO 1.1</title>
+<title>ALERTA-SEGURO 0.9</title>
 <style>
-:root{--navy:#10243a;--blue:#1769aa;--ink:#172b40;--muted:#63758a;--bg:#f3f6fa;--line:#e3eaf1}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);margin:0;color:var(--ink);line-height:1.5}
-header{background:linear-gradient(135deg,#0b1d32,#123c60 58%,#1769aa);color:#fff;padding:28px 18px 32px;text-align:left;border-radius:0 0 26px 26px;box-shadow:0 8px 24px #10243a22}
-header h1{font-size:clamp(25px,6vw,34px);letter-spacing:-.7px;margin:0 0 4px;font-weight:850}header p{margin:0;color:#d7e7f5;font-size:14px}
-header strong{display:inline-flex;margin-top:16px;padding:5px 11px;border:1px solid #ffffff55;border-radius:99px;background:#ffffff18;font-size:12px;letter-spacing:.5px}
-main{padding:14px 14px 36px;max-width:700px;margin:0 auto}
-.card{background:#fff;padding:19px;border:1px solid var(--line);border-radius:18px;margin:14px 0;box-shadow:0 5px 18px #17324a0a}
-.card h3{font-size:18px;letter-spacing:-.25px;margin:0 0 12px;color:var(--navy)}.card p{color:#4d6074}
-button,select{width:100%;padding:14px 15px;margin:6px 0;border:1px solid transparent;border-radius:12px;font-size:15px;font-weight:750}
-button{background:linear-gradient(135deg,#1769aa,#12578f);color:white;box-shadow:0 4px 10px #1769aa22;cursor:pointer}button:active{transform:scale(.99)}button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-select{background:#f8fafc;border-color:#d8e2ec;color:var(--ink)}input,textarea{font:inherit}
-label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#42566b}
-.stop{background:#e8eef4;color:#42566b;box-shadow:none;border-color:#dce5ed}
-.data{font-size:14px;line-height:2.1;overflow-wrap:anywhere;color:#42566b}
-.last-reading{background:linear-gradient(135deg,#edf7ff,#f4fbff);border:1px solid #c9e3f6;border-radius:15px;padding:17px;margin:14px 0;text-align:center}
-.last-reading .label{display:block;font-size:11px;font-weight:850;letter-spacing:1px;color:#31536d}
-#hora{display:block;font-size:clamp(26px,7vw,34px);line-height:1.25;font-weight:850;color:var(--navy);margin:7px 0}#decorrido{display:block;font-size:13px;color:#31536d;font-weight:700}
-#map{height:250px;border-radius:13px;z-index:1}#aviso{padding:14px;background:#edf4fa;border:1px solid var(--line);border-radius:12px;min-height:48px;color:#28445e}
-#historicoLocal{padding-left:22px;line-height:1.7}#historicoLocal li{margin:10px 0;padding-left:3px;overflow-wrap:anywhere;color:#42566b}#historicoLocal a{font-weight:750;color:var(--blue)}
-.small{font-size:12px;color:var(--muted)!important;line-height:1.55}
-.sos{background:linear-gradient(135deg,#d92d20,#a71912);font-size:20px;padding:19px;border:0;border-radius:14px;box-shadow:0 6px 16px #b4231833}
-.sos-share{background:linear-gradient(135deg,#168653,#11643e)}
-.sos-state{padding:13px;border-radius:12px;background:#fff5f4;border:1px solid #f0c5c0;line-height:1.55;color:#71352f;margin:9px 0}
-#contatoNome,#contatoTelefone,#destinoJornada{width:100%;padding:13px;border:1px solid #d8e2ec;border-radius:11px;background:#fbfcfe}
-#textoSOS{font:inherit}
-.zone-info{padding:12px;border-radius:12px;background:#eef6ff;border:1px solid #c9e3f6;color:#28445e;margin:10px 0}
-@media(min-width:560px){main{padding-top:20px}.card{padding:22px}}
-@media(prefers-reduced-motion:no-preference){.card{animation:rise .35s ease both}@keyframes rise{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}}
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f6;margin:0;color:#183047}
+header{background:#10243a;color:white;padding:20px;text-align:center}
+main{padding:14px;max-width:620px;margin:auto}.card{background:white;padding:17px;border-radius:14px;margin:13px 0;box-shadow:0 2px 8px #00000010}
+button,select{width:100%;padding:14px;margin:6px 0;border:0;border-radius:9px;font-size:16px}
+button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
+.data{font-size:14px;line-height:2;overflow-wrap:anywhere}
+.last-reading{background:#e8f2fb;border:2px solid #1769aa;border-radius:12px;padding:15px;margin:12px 0;text-align:center}
+.last-reading .label{display:block;font-size:13px;font-weight:bold;letter-spacing:.5px;color:#31536d}
+#hora{display:block;font-size:32px;line-height:1.25;font-weight:800;color:#10243a;margin:6px 0}
+#decorrido{display:block;font-size:14px;color:#31536d;font-weight:bold}
+#map{height:270px;border-radius:10px}
+#aviso{padding:12px;background:#edf4fa;border-radius:8px;min-height:44px}
+#historicoLocal{padding-left:22px;line-height:1.7}#historicoLocal li{margin:8px 0;overflow-wrap:anywhere}
+.small{font-size:12px;color:#526779}.sos{background:#b42318;font-size:22px;padding:20px;border:3px solid #7f1d1d}.sos-share{background:#176b45}.sos-state{padding:13px;border-radius:9px;background:#fff1f0;border:1px solid #e5a09a;line-height:1.5}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.1 · PROTÓTIPO</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.9</strong></header>
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
-<button id="iniciar" type="button">INICIAR GPS</button><button class="stop" id="parar" type="button">PARAR GPS</button>
-<script>
-(function(){
- let gpsTimer=null,gpsAtivo=false,gpsPendente=false;
- const byId=id=>document.getElementById(id);
- function erro(msg){byId('status').textContent=msg;byId('gpsDetalhe').textContent='Confira a permissão de localização do Chrome e se a localização do aparelho está ligada.';}
- function ler(){
-  if(!gpsAtivo||gpsPendente)return;
-  if(!window.isSecureContext){erro('Abra o ALERTA-SEGURO pelo endereço HTTPS.');return;}
-  if(!navigator.geolocation){erro('Este navegador não disponibiliza geolocalização.');return;}
-  gpsPendente=true;
-  navigator.geolocation.getCurrentPosition(p=>{
-   gpsPendente=false;
-   try{
-    if(typeof window.__alertaSeguroAtualizar==='function'){window.__alertaSeguroAtualizar(p);return;}
-    const c=p.coords,lat=c.latitude,lon=c.longitude,acc=c.accuracy;
-    byId('status').textContent='GPS ATIVO';byId('hora').textContent=new Date(p.timestamp).toLocaleString('pt-BR');byId('decorrido').textContent='Atualizada agora';
-    byId('lat').textContent=lat.toFixed(6);byId('lon').textContent=lon.toFixed(6);byId('prec').textContent='± '+Math.round(acc)+' metros';
-    byId('gpsDetalhe').textContent='Precisão estimada: '+Math.round(acc)+' metros.';
-    const b=byId('abrirMapa');b.disabled=false;b.dataset.url='https://www.google.com/maps?q='+lat+','+lon;
-    const f=byId('mapFrame');if(f)f.src='https://maps.google.com/maps?q='+lat+','+lon+'&z=16&output=embed';
-    const h=JSON.parse(localStorage.getItem('alertaSeguroHistoricoGPS')||'[]');h.unshift({timestamp:p.timestamp,lat:lat,lon:lon,accuracy:acc});localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(h.slice(0,30)));
-   }catch(e){erro('Falha ao atualizar a tela: '+e.message);}
-  },e=>{gpsPendente=false;const m={1:'Permissão de localização negada. Autorize o Chrome nas configurações.',2:'Localização indisponível. Ative a localização do aparelho e tente novamente.',3:'O GPS demorou demais. Tente novamente em local aberto.'};erro(m[e.code]||('Erro de GPS: '+e.message));},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
- }
- window.alertaSeguroIniciarGPS=()=>{byId('status').textContent='Botão acionado. Solicitando localização...';if(gpsAtivo)return;gpsAtivo=true;ler();gpsTimer=setInterval(ler,5000);};
- window.alertaSeguroPararGPS=()=>{gpsAtivo=false;gpsPendente=false;if(gpsTimer!==null)clearInterval(gpsTimer);gpsTimer=null;byId('status').textContent='GPS parado';};
- byId('iniciar').addEventListener('click',window.alertaSeguroIniciarGPS);
- byId('parar').addEventListener('click',window.alertaSeguroPararGPS);
-})();
-</script>
+<button id="iniciar">INICIAR GPS</button><button class="stop" id="parar">PARAR GPS</button>
 <div class="last-reading"><span class="label">ÚLTIMA LEITURA DO GPS</span><strong id="hora">Aguardando GPS</strong><span id="decorrido">Ainda não há leitura</span></div>
 <div class="data">Latitude: <b id="lat">--</b><br>Longitude: <b id="lon">--</b><br>Precisão: <b id="prec">--</b></div><button id="abrirMapa" disabled>ABRIR LOCALIZAÇÃO NO GOOGLE MAPS</button><p class="small" id="gpsDetalhe">Aguardando a primeira leitura válida do GPS.</p>
 </section>
-<section class="card"><h3>Minha localização</h3><iframe id="mapFrame" title="Mapa da localização" src="https://maps.google.com/maps?q=Sao%20Paulo&z=11&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:250px;border:0;border-radius:13px"></iframe><p class="small">O mapa será centralizado na sua posição assim que o GPS fizer a primeira leitura.</p></section>
-<section class="card">
-<h3>Área de atenção personalizada</h3>
-<p>Marque sua localização atual como centro de uma área que deseja observar. O aplicativo avisará quando o GPS detectar entrada nessa área. Esta é uma configuração pessoal, não uma avaliação oficial de risco.</p>
-<label for="raioZona">Raio da área (metros)</label>
-<select id="raioZona"><option value="200">200 metros</option><option value="500" selected>500 metros</option><option value="1000">1 quilômetro</option><option value="2000">2 quilômetros</option></select>
-<button id="marcarZona">MARCAR ÁREA NA MINHA LOCALIZAÇÃO ATUAL</button>
-<button id="removerZona" class="stop">REMOVER ÁREA</button>
-<div id="estadoZona" class="zone-info" role="status" aria-live="polite">Nenhuma área personalizada cadastrada.</div>
-<p class="small">A detecção funciona enquanto esta página estiver aberta e o GPS estiver ativo. Não há consulta a dados policiais ou alertas oficiais.</p>
-</section>
+<section class="card"><h3>Minha localização</h3><div id="map"></div></section>
 <section class="card">
 <h3>Emergência</h3>
 <p>Use o botão SOS somente se precisar pedir ajuda. Você poderá confirmar e compartilhar sua localização manualmente.</p>
@@ -153,65 +95,22 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 const el=id=>document.getElementById(id);
 let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
 let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
-let zonaSalva=null, dentroZona=false, avisoGPSParado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 let leituras=[];
 try{leituras=JSON.parse(localStorage.getItem('alertaSeguroHistoricoGPS')||'[]');if(!Array.isArray(leituras))leituras=[];}catch(e){leituras=[];}
 function renderHistoricoGPS(){const lista=el('historicoLocal');lista.replaceChildren();if(!leituras.length){const li=document.createElement('li');li.textContent='Aguardando GPS...';lista.appendChild(li);return;}leituras.forEach(item=>{const li=document.createElement('li');const detalhe=document.createElement('span');detalhe.textContent=new Date(item.timestamp).toLocaleString('pt-BR')+' — '+item.lat.toFixed(6)+', '+item.lon.toFixed(6)+' — precisão ± '+Math.round(item.accuracy)+' m ';const link=document.createElement('a');link.href='https://www.google.com/maps?q='+item.lat+','+item.lon;link.target='_blank';link.rel='noopener';link.textContent='Abrir mapa';li.append(detalhe,link);lista.appendChild(li);});}
-// O mapa usa Google Maps incorporado e não depende do Leaflet.
-function distanciaMetros(a,b){
- const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
- const q=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
- return 2*R*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));
-}
-function avaliarZona(){
- if(!zonaSalva||!ultimaPosicao)return;
- const dentro=distanciaMetros(zonaSalva,ultimaPosicao)<=zonaSalva.raio;
- if(dentro&&!dentroZona){
-  el('estadoZona').textContent='ATENÇÃO: você entrou na área personalizada cadastrada.';
-  if(el('modo').value==='vibracao'&&navigator.vibrate)navigator.vibrate([300,150,300]);
-  else if(el('modo').value==='sonoro'){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.5);o.onended=()=>a.close();}}catch(e){}}
- }else if(!dentro&&dentroZona){el('estadoZona').textContent='Você saiu da área personalizada. Monitoramento continua enquanto o GPS estiver ativo.';}
- dentroZona=dentro;
-}
-function restaurarZona(){
- try{zonaSalva=JSON.parse(localStorage.getItem('alertaSeguroZona')||'null');}catch(e){zonaSalva=null;}
- if(zonaSalva)el('estadoZona').textContent='Área cadastrada: raio de '+zonaSalva.raio+' metros. Aguardando GPS para verificar.';
-}
-function marcarZona(){
- if(!ultimaPosicao){el('estadoZona').textContent='Inicie o GPS e aguarde uma leitura antes de marcar a área.';return;}
- zonaSalva={lat:ultimaPosicao.lat,lon:ultimaPosicao.lon,raio:Number(el('raioZona').value)};
- try{localStorage.setItem('alertaSeguroZona',JSON.stringify(zonaSalva));el('estadoZona').textContent='Área personalizada salva com raio de '+zonaSalva.raio+' metros ao redor da sua localização atual.';dentroZona=false;avaliarZona();}
- catch(e){el('estadoZona').textContent='Não foi possível salvar a área neste aparelho.';}
-}
-function removerZona(){
- zonaSalva=null;dentroZona=false;
- try{localStorage.removeItem('alertaSeguroZona');}catch(e){}
- el('estadoZona').textContent='Área personalizada removida.';
-}
-function verificarGPSParado(){
- if(!ativo||!ultimaLeitura)return;
- const parado=Date.now()-ultimaLeitura>15000;
- if(parado&&!avisoGPSParado){
-  avisoGPSParado=true;
-  el('status').textContent='ATENÇÃO: GPS sem atualização há mais de 15 segundos.';
-  el('gpsDetalhe').textContent='Confira a permissão de localização, o sinal GPS e a conexão. O acompanhamento pode estar desatualizado.';
-  el('aviso').textContent='ALERTA: a última posição pode não representar sua localização atual.';
-  if(el('modo').value==='vibracao'&&navigator.vibrate)navigator.vibrate([250,120,250]);
-  else if(el('modo').value==='sonoro'){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.5);o.onended=()=>a.close();}}catch(e){}}
- }else if(!parado&&avisoGPSParado){avisoGPSParado=false;el('status').textContent='GPS ATIVO';el('gpsDetalhe').textContent='GPS voltou a atualizar normalmente.';}
-}
-setInterval(verificarGPSParado,3000);
+if(window.L){
+ map=L.map('map').setView([-23.5505,-46.6333],12);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+}else{el('status').textContent='Mapa indisponível; verifique sua conexão.'}
 function atualizar(p){
- const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');
- const frame=el('mapFrame');if(frame)frame.src='https://maps.google.com/maps?q='+c.latitude+','+c.longitude+'&z=16&output=embed';ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();avisoGPSParado=false;el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';el('gpsDetalhe').textContent='Leitura recebida em '+new Date(p.timestamp).toLocaleString('pt-BR')+'. Precisão estimada: '+Math.round(c.accuracy)+' m.';el('abrirMapa').disabled=false;el('abrirMapa').dataset.url='https://www.google.com/maps?q='+c.latitude+','+c.longitude;
+ const c=p.coords, horario=new Date(p.timestamp).toLocaleTimeString('pt-BR');ultimaPosicao={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy};ultimaLeitura=Date.now();el('hora').textContent=horario;el('decorrido').textContent='Atualizada agora';el('gpsDetalhe').textContent='Leitura recebida em '+new Date(p.timestamp).toLocaleString('pt-BR')+'. Precisão estimada: '+Math.round(c.accuracy)+' m.';el('abrirMapa').disabled=false;el('abrirMapa').dataset.url='https://www.google.com/maps?q='+c.latitude+','+c.longitude;
  el('lat').textContent=c.latitude.toFixed(6);el('lon').textContent=c.longitude.toFixed(6);
  el('prec').textContent='± '+Math.round(c.accuracy)+' metros';
  if(map){const pos=[c.latitude,c.longitude];if(!marcador){marcador=L.marker(pos).addTo(map);circulo=L.circle(pos,{radius:c.accuracy}).addTo(map);map.setView(pos,16)}else{marcador.setLatLng(pos);circulo.setLatLng(pos);circulo.setRadius(c.accuracy)}}
- leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';avaliarZona();avaliarZona();
+ leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';
 }
-window.__alertaSeguroAtualizar=atualizar;
 function solicitar(){
  if(!ativo||solicitacaoPendente)return;
  solicitacaoPendente=true;
@@ -224,7 +123,6 @@ function iniciar(){
  ativo=true;el('status').textContent='Solicitando localização...';solicitar();timer=setInterval(solicitar,5000);
 }
 function parar(){ativo=false;if(timer!==null)clearInterval(timer);timer=null;el('status').textContent='GPS parado';}
-
 function carregarContato(){
  if(contatoSalvo){el('contatoNome').value=contatoSalvo.nome||'';el('contatoTelefone').value=contatoSalvo.telefone||'';el('contatoStatus').textContent='Contato salvo: '+contatoSalvo.nome+(contatoSalvo.telefone?' — '+contatoSalvo.telefone:'');}
 }
@@ -335,6 +233,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
