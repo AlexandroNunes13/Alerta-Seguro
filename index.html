@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>ALERTA-SEGURO 0.6</title>
+<title>ALERTA-SEGURO 0.7</title>
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f6;margin:0;color:#183047}
 header{background:#10243a;color:white;padding:20px;text-align:center}
@@ -23,7 +23,7 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.6</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>Versão 0.7</strong></header>
 <main>
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
@@ -56,7 +56,9 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 </section>
 <section class="card">
 <h3>Acompanhamento de segurança</h3>
-<p>Inicie uma jornada e defina quando espera chegar. Mantenha esta página aberta para acompanhar a contagem regressiva.</p>
+<p>Inicie uma jornada e defina quando espera chegar. O plano fica salvo neste aparelho para que o prazo possa ser conferido se você fechar e reabrir a página.</p>
+<button id="ativarNotificacoes">ATIVAR NOTIFICAÇÕES DESTE APARELHO</button>
+<p id="statusNotificacoes" class="small" role="status">Notificações ainda não configuradas.</p>
 <label for="destinoJornada">Destino (opcional)</label>
 <input id="destinoJornada" type="text" placeholder="Ex.: Casa, trabalho..." style="width:100%;padding:12px;border:1px solid #b8c6d3;border-radius:8px">
 <label for="prazoJornada">Tempo previsto até chegar</label>
@@ -67,7 +69,7 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <button id="cheguei" class="sos-share" disabled>JÁ CHEGUEI COM SEGURANÇA</button>
 <button id="compartilharJornada" disabled>COMPARTILHAR PLANO DA JORNADA</button>
 <div id="estadoJornada" class="sos-state" role="status" aria-live="polite">Nenhuma jornada em andamento.</div>
-<p class="small">Importante: este protótipo só atualiza a contagem enquanto a página estiver aberta e ativa. Não garante alertas em segundo plano, monitoramento contínuo ou envio automático de pedidos de ajuda.</p>
+<p class="small">Importante: a jornada é salva neste aparelho, mas a contagem e os avisos dependem de a página estar aberta. Notificações do navegador podem não funcionar com a página fechada ou o celular bloqueado. Não há monitoramento contínuo nem envio automático de pedidos de ajuda.</p>
 </section>
 <section class="card">
 <h3>Histórico de alertas</h3>
@@ -91,7 +93,7 @@ button{background:#1769aa;color:white;font-weight:bold}.stop{background:#a52b2b}
 <script>
 const el=id=>document.getElementById(id);
 let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
-let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='';
+let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
 setInterval(()=>{if(ultimaLeitura){const s=Math.max(0,Math.floor((Date.now()-ultimaLeitura)/1000));el('decorrido').textContent='Atualizada há '+s+' segundo'+(s===1?'':'s');}},1000);
 const leituras=[];
@@ -155,15 +157,23 @@ async function compartilharSOS(){
   else{window.prompt('Copie e envie esta mensagem ao seu contato:',mensagem);}
  }catch(e){if(e.name!=='AbortError')el('sosEstado').textContent='Não foi possível abrir o compartilhamento. Tente novamente.';}
 }
+function avisarPrazo(){
+ if(prazoAvisado)return;prazoAvisado=true;
+ const texto='O prazo da sua jornada terminou. Se estiver tudo bem, confirme sua chegada no ALERTA-SEGURO.';
+ el('estadoJornada').textContent='PRAZO DE CHEGADA ATINGIDO. '+texto+' Se precisar de ajuda, use o botão SOS.';
+ el('estadoJornada').style.background='#fff1f0';
+ if('Notification' in window && Notification.permission==='granted'){
+  try{new Notification('ALERTA-SEGURO — prazo da jornada',{body:texto,tag:'alerta-seguro-prazo'});}catch(e){}
+ }
+ if(el('modo').value==='vibracao'&&navigator.vibrate)navigator.vibrate([300,150,300]);
+ else if(el('modo').value==='sonoro'){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.6);o.onended=()=>a.close();}}catch(e){}}
+}
 function atualizarJornada(){
  if(!jornadaFim)return;
  const restante=jornadaFim-Date.now();
  if(restante<=0){
   clearInterval(jornadaTimer);jornadaTimer=null;
-  el('estadoJornada').textContent='PRAZO DE CHEGADA ATINGIDO. Se estiver tudo bem, toque em JÁ CHEGUEI COM SEGURANÇA. Se precisar de ajuda, use o botão SOS.';
-  el('estadoJornada').style.background='#fff1f0';
-  if(el('modo').value==='vibracao'&&navigator.vibrate)navigator.vibrate([300,150,300]);
-  else if(el('modo').value==='sonoro'){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.6);o.onended=()=>a.close();}}catch(e){}}
+  avisarPrazo();
   return;
  }
  const min=Math.floor(restante/60000),seg=Math.floor((restante%60000)/1000);
@@ -173,17 +183,34 @@ function iniciarJornada(){
  const minutos=Number(el('prazoJornada').value);
  if(!minutos||minutos<1)return;
  jornadaDestino=el('destinoJornada').value.trim();
- jornadaFim=Date.now()+minutos*60000;
+ jornadaFim=Date.now()+minutos*60000;prazoAvisado=false;
+ try{localStorage.setItem('alertaSeguroJornada',JSON.stringify({fim:jornadaFim,destino:jornadaDestino}));}catch(e){}
  if(jornadaTimer)clearInterval(jornadaTimer);
  el('cheguei').disabled=false;el('compartilharJornada').disabled=false;
  atualizarJornada();jornadaTimer=setInterval(atualizarJornada,1000);
 }
 function finalizarJornada(){
  if(jornadaTimer)clearInterval(jornadaTimer);
- jornadaTimer=null;jornadaFim=null;
+ jornadaTimer=null;jornadaFim=null;prazoAvisado=false;
+ try{localStorage.removeItem('alertaSeguroJornada');}catch(e){}
  el('estadoJornada').textContent='JORNADA FINALIZADA. Que bom que chegou com segurança!';
  el('estadoJornada').style.background='#edf8f1';
  el('cheguei').disabled=true;el('compartilharJornada').disabled=true;
+}
+async function ativarNotificacoes(){
+ if(!('Notification' in window)){el('statusNotificacoes').textContent='Este navegador não oferece notificações.';return;}
+ try{const p=await Notification.requestPermission();el('statusNotificacoes').textContent=p==='granted'?'Notificações permitidas neste navegador. Isso não garante avisos com a página fechada.':p==='denied'?'Permissão de notificações negada. Você pode alterar nas configurações do navegador.':'Permissão não concedida.';}
+ catch(e){el('statusNotificacoes').textContent='Não foi possível solicitar a permissão.';}
+}
+function restaurarJornada(){
+ try{
+  const salvo=JSON.parse(localStorage.getItem('alertaSeguroJornada')||'null');
+  if(!salvo||!salvo.fim)return;
+  jornadaFim=Number(salvo.fim);jornadaDestino=salvo.destino||'';
+  el('destinoJornada').value=jornadaDestino;el('cheguei').disabled=false;el('compartilharJornada').disabled=false;
+  if(jornadaFim<=Date.now()){prazoAvisado=false;avisarPrazo();}
+  else{atualizarJornada();jornadaTimer=setInterval(atualizarJornada,1000);}
+ }catch(e){}
 }
 async function compartilharJornada(){
  const previsao=jornadaFim?new Date(jornadaFim).toLocaleString('pt-BR'):'';
@@ -204,6 +231,6 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-carregarContato();el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+carregarContato();restaurarJornada();el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
 </script>
 </body></html>
