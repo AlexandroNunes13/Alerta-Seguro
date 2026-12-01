@@ -37,10 +37,30 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 @media(prefers-reduced-motion:no-preference){.card{animation:rise .35s ease both}@keyframes rise{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.2 · TESTE</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.2 · TESTE COM FIREBASE</strong></header>
 <main>
+<section class="card" id="acessoAdmin">
+<h3>Acesso da unidade policial / administrador</h3>
+<p>Entre com a conta autorizada no Firebase. Este painel é restrito ao administrador cadastrado; não use dados reais de vítimas ou investigados neste protótipo.</p>
+<label for="adminEmail">E-mail</label>
+<input id="adminEmail" type="email" autocomplete="username" placeholder="E-mail do administrador" style="width:100%;padding:12px;border:1px solid #b8c6d3;border-radius:8px">
+<label for="adminSenha">Senha</label>
+<input id="adminSenha" type="password" autocomplete="current-password" placeholder="Senha" style="width:100%;padding:12px;border:1px solid #b8c6d3;border-radius:8px">
+<button id="adminEntrar">ENTRAR</button>
+<button id="adminSair" class="stop" hidden>SAIR</button>
+<p id="adminStatus" class="zone-info" role="status" aria-live="polite">Firebase aguardando autenticação.</p>
+<div id="adminPainel" hidden>
+<strong>Acesso administrativo confirmado.</strong>
+<p class="small" id="adminResumo">Consultando as coleções autorizadas...</p>
+</div>
+<p class="small">A autenticação não substitui as regras do Firestore. O acesso aos registros continua controlado pelas regras publicadas no Firebase.</p>
+</section>
+
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
 <button id="iniciar">INICIAR GPS</button><button class="stop" id="parar">PARAR GPS</button>
@@ -309,5 +329,112 @@ async function testar(){
 el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();
 if(areaAtencao){el('raioAtencao').value=String(areaAtencao.raio);el('estadoArea').textContent='Área registrada: raio de '+areaAtencao.raio+' metros. Inicie o GPS para verificar a distância.';}
 el('registrarArea').addEventListener('click',registrarArea);el('removerArea').addEventListener('click',removerArea);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+</script>
+<script>
+(function(){
+  const firebaseConfig = {
+    apiKey: "AIzaSyD6HMATQUQHDsukyD8yAzG4GFXbRxfKEH4",
+    authDomain: "alerta-seguro-fb1c7.firebaseapp.com",
+    projectId: "alerta-seguro-fb1c7",
+    storageBucket: "alerta-seguro-fb1c7.firebasestorage.app",
+    messagingSenderId: "309331707882",
+    appId: "1:309331707882:web:5b8ed12825d16ff3859493"
+  };
+  const $ = id => document.getElementById(id);
+  const status = $('adminStatus');
+  const painel = $('adminPainel');
+  const entrar = $('adminEntrar');
+  const sair = $('adminSair');
+  if (!window.firebase || !firebase.initializeApp) {
+    status.textContent = 'Não foi possível carregar o Firebase. Verifique a conexão com a internet.';
+    entrar.disabled = true;
+    return;
+  }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  } catch (e) {
+    status.textContent = 'Falha ao inicializar o Firebase: ' + e.message;
+    entrar.disabled = true;
+    return;
+  }
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  async function conferirAdministrador(user) {
+    status.textContent = 'Verificando perfil e autorização...';
+    try {
+      const doc = await db.collection('usuarios').doc(user.uid).get();
+      if (!doc.exists) throw new Error('Perfil não encontrado na coleção usuarios.');
+      const perfil = doc.data() || {};
+      if (perfil.perfil !== 'administrador' || perfil.status !== 'ativo') {
+        throw new Error('Esta conta não está marcada como administrador ativo.');
+      }
+      status.textContent = 'Autenticado como administrador: ' + (user.email || 'conta autorizada') + '.';
+      painel.hidden = false;
+      sair.hidden = false;
+      entrar.hidden = true;
+      $('adminEmail').disabled = true;
+      $('adminSenha').disabled = true;
+      const nomes = ['vitimas','agressores','alertas'];
+      const resultados = await Promise.all(nomes.map(async nome => {
+        const snap = await db.collection(nome).get();
+        return nome + ': ' + snap.size;
+      }));
+      $('adminResumo').textContent = 'Registros encontrados — ' + resultados.join(' | ') + '.';
+    } catch (e) {
+      painel.hidden = true;
+      status.textContent = 'Acesso não autorizado ou falha de leitura: ' + e.message;
+      await auth.signOut();
+    }
+  }
+
+  entrar.addEventListener('click', async function(){
+    const email = $('adminEmail').value.trim();
+    const senha = $('adminSenha').value;
+    if (!email || !senha) {
+      status.textContent = 'Informe o e-mail e a senha do administrador.';
+      return;
+    }
+    entrar.disabled = true;
+    status.textContent = 'Entrando no Firebase Authentication...';
+    try {
+      await auth.signInWithEmailAndPassword(email, senha);
+    } catch (e) {
+      const mensagens = {
+        'auth/invalid-email':'O formato do e-mail é inválido.',
+        'auth/user-not-found':'Usuário não encontrado.',
+        'auth/wrong-password':'Senha incorreta.',
+        'auth/invalid-credential':'E-mail ou senha incorretos.',
+        'auth/too-many-requests':'Muitas tentativas. Aguarde e tente novamente.'
+      };
+      status.textContent = mensagens[e.code] || ('Não foi possível entrar: ' + e.message);
+      entrar.disabled = false;
+    }
+  });
+
+  sair.addEventListener('click', async function(){
+    await auth.signOut();
+    painel.hidden = true;
+    sair.hidden = true;
+    entrar.hidden = false;
+    entrar.disabled = false;
+    $('adminEmail').disabled = false;
+    $('adminSenha').disabled = false;
+    $('adminSenha').value = '';
+    status.textContent = 'Sessão encerrada.';
+  });
+
+  auth.onAuthStateChanged(user => {
+    if (user) conferirAdministrador(user);
+    else {
+      painel.hidden = true;
+      sair.hidden = true;
+      entrar.hidden = false;
+      entrar.disabled = false;
+      $('adminEmail').disabled = false;
+      $('adminSenha').disabled = false;
+    }
+  });
+})();
 </script>
 </body></html>
