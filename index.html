@@ -363,7 +363,7 @@ el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.
       const doc = await db.collection('usuarios').doc(user.uid).get();
       if (!doc.exists) throw new Error('Perfil não encontrado na coleção usuarios.');
       const perfil = doc.data() || {};
-      if (perfil.perfil !== 'administrador' || perfil.status !== 'ativo') {
+      if (perfil.perfil !== 'administrador' || !(perfil.ativo === true || perfil.status === 'ativo')) {
         throw new Error('Esta conta não está marcada como administrador ativo.');
       }
       status.textContent = 'Autenticado como administrador: ' + (user.email || 'conta autorizada') + '.';
