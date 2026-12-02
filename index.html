@@ -97,6 +97,13 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <div id="painelAlertaPerimetro" class="zone-info" role="alert" aria-live="assertive">MONITORAMENTO DE TESTE — aguardando a localização dos dois aparelhos.</div>
 <p class="small">Quando o segundo aparelho de teste entrar no raio de 2 km da localização de referência, este painel emitirá aviso visual e, conforme o modo escolhido, som ou vibração. O alerta só funciona com os dois aparelhos compartilhando a localização, GPS ativo e página aberta.</p>
 </section>
+<section class="card" id="sosEmergencia">
+<h3>Pedido de ajuda — SOS</h3>
+<p>Use este botão para preparar e compartilhar uma mensagem de ajuda com sua localização mais recente e o contato de confiança cadastrado.</p>
+<button id="acionarSOS" class="sos" type="button">🆘 ACIONAR SOS</button>
+<p id="estadoSOS" class="sos-state" role="status" aria-live="polite">SOS pronto. Confira se o GPS está atualizado e cadastre um contato de confiança.</p>
+<p class="small">O botão não chama automaticamente a polícia nem garante o envio da mensagem. Em emergência, ligue 190. Este protótipo depende do aparelho, da conexão e da ação de compartilhamento.</p>
+</section>
 <section class="card">
 <h3>Contato de confiança</h3>
 <p>Cadastre um contato para consultar quando precisar compartilhar o pedido de ajuda. Os dados ficam salvos somente neste navegador.</p>
@@ -299,6 +306,27 @@ async function compartilharJornada(){
  try{if(navigator.share)await navigator.share({title:'Minha jornada — ALERTA-SEGURO',text:msg});else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(msg);el('estadoJornada').textContent='Plano da jornada copiado. Cole e envie ao seu contato.';}else window.prompt('Copie o plano da jornada:',msg);}
  catch(e){if(e.name!=='AbortError')el('estadoJornada').textContent='Não foi possível abrir o compartilhamento.';}
 }
+async function acionarSOS(){
+ const local=ultimaPosicao
+  ? 'Minha última localização: https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon+'.'
+  : 'Ainda não há localização GPS disponível neste aparelho.';
+ const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO. Preciso de ajuda. '+local+' Contato de confiança: '+(contatoSalvo?contatoSalvo.nome:'não cadastrado')+'.';
+ el('estadoSOS').textContent='Preparando mensagem de ajuda...';
+ try{
+  if(navigator.share){
+   await navigator.share({title:'Pedido de ajuda — ALERTA-SEGURO',text:mensagem});
+   el('estadoSOS').textContent='Compartilhamento aberto. Selecione o contato e confirme o envio.';
+  }else if(navigator.clipboard&&navigator.clipboard.writeText){
+   await navigator.clipboard.writeText(mensagem);
+   el('estadoSOS').textContent='Mensagem copiada. Abra seu aplicativo de mensagens, escolha o contato e envie.';
+  }else{
+   window.prompt('Copie a mensagem de ajuda e envie ao seu contato:',mensagem);
+   el('estadoSOS').textContent='Confira a mensagem e envie manualmente ao contato de confiança.';
+  }
+ }catch(e){
+  if(e.name!=='AbortError')el('estadoSOS').textContent='Não foi possível abrir o compartilhamento. Tente novamente ou ligue 190 em caso de emergência.';
+ }
+}
 async function testar(){
  const modo=el('modo').value;
  if(modo==='sonoro'){
@@ -311,7 +339,7 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);
+el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);el('salvarContato').addEventListener('click',salvarContato);el('acionarSOS').addEventListener('click',acionarSOS);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);
 </script>
 
 <script>
