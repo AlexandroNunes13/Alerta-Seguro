@@ -92,6 +92,15 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <p id="estadoProximidade" class="zone-info" role="status" aria-live="polite">Aguardando posições dos dois aparelhos.</p>
 <p class="small">No teste, os dois aparelhos precisam entrar com a conta administrativa de demonstração. Não use este modo com dados reais: a conta administrativa não é uma identidade individual de vítima ou agressor.</p>
 </section>
+<section class="card" id="dispositivoSOS">
+<h3>Dispositivo portátil SOS — simulação</h3>
+<p>Esta área demonstra como será o uso de um pequeno botão SOS conectado ao celular. Ainda não há pareamento Bluetooth real nem comunicação com equipamento físico.</p>
+<div id="bluetoothStatus" class="zone-info" role="status" aria-live="polite">Bluetooth: não conectado — modo de simulação.</div>
+<button id="simularPareamento">SIMULAR PAREAMENTO BLUETOOTH</button>
+<button id="simularBotaoFisico" class="sos">SIMULAR BOTÃO FÍSICO SOS</button>
+<p id="dispositivoEstado" class="small" role="status" aria-live="polite">Aguardando teste do dispositivo portátil.</p>
+<p class="small">O pareamento exibido é apenas visual. O SOS exige confirmação e o compartilhamento da localização continua manual.</p>
+</section>
 <section class="card">
 <h3>Emergência</h3>
 <p>Use o botão SOS somente se precisar pedir ajuda. Você poderá confirmar e compartilhar sua localização manualmente.</p>
@@ -344,6 +353,18 @@ async function testar(){
  }
 }
 el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+el('simularPareamento').addEventListener('click',()=>{
+ const ligado=el('simularPareamento').dataset.ligado!=='true';
+ el('simularPareamento').dataset.ligado=String(ligado);
+ el('bluetoothStatus').textContent=ligado?'Bluetooth: conectado — SIMULAÇÃO, sem dispositivo físico.':'Bluetooth: não conectado — modo de simulação.';
+ el('simularPareamento').textContent=ligado?'ENCERRAR SIMULAÇÃO DE PAREAMENTO':'SIMULAR PAREAMENTO BLUETOOTH';
+ el('dispositivoEstado').textContent=ligado?'Pareamento demonstrativo ativado. Nenhum equipamento real foi conectado.':'Simulação de pareamento encerrada.';
+});
+el('simularBotaoFisico').addEventListener('click',()=>{
+ el('dispositivoEstado').textContent='Botão físico SOS simulado no celular. Confirme o pedido na janela seguinte.';
+ acionarSOS();
+ if(sosConfirmado) el('dispositivoEstado').textContent='Acionamento SOS simulado registrado nesta tela. Nenhuma mensagem foi enviada automaticamente.';
+});
 </script>
 
 <script>
