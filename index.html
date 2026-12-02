@@ -141,8 +141,8 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <p class="small">Importante: a jornada é salva neste aparelho, mas a contagem e os avisos dependem de a página estar aberta. Notificações do navegador podem não funcionar com a página fechada ou o celular bloqueado. Não há monitoramento contínuo nem envio automático de pedidos de ajuda.</p>
 </section>
 <section class="card">
-<h3>Histórico de alertas</h3>
-<div id="historicoSOS">Nenhum alerta compartilhado nesta sessão.</div>
+<h3>Histórico de alertas de perímetro</h3>
+<div id="historicoSOS">Nenhuma entrada no perímetro detectada nesta sessão.</div>
 </section>
 <section class="card">
 <h3>Modo de aviso</h3>
@@ -161,7 +161,7 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const el=id=>document.getElementById(id);
-let map=null,marcador=null,circulo=null,zonaCirculo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
+let map=null,marcador=null,circulo=null,zonaCirculo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null;
 let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
 let zonaSalva=null, dentroZona=false, avisoGPSParado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
@@ -280,8 +280,8 @@ async function compartilharSOS(){
 }
 function avisarPrazo(){
  if(prazoAvisado)return;prazoAvisado=true;
- const texto='O prazo da sua jornada terminou. Se estiver tudo bem, confirme sua chegada no ALERTA-SEGURO.';
- el('estadoJornada').textContent='PRAZO DE CHEGADA ATINGIDO. '+texto+' Se precisar de ajuda, use o botão SOS.';
+ const texto='O prazo da sua jornada terminou. Se estiver tudo bem, confirme sua chegada e avise seu contato de confiança.';
+ el('estadoJornada').textContent='PRAZO DE CHEGADA ATINGIDO. '+texto+' Confira sua segurança e contate alguém de confiança, se necessário.';
  el('estadoJornada').style.background='#fff1f0';
  if('Notification' in window && Notification.permission==='granted'){
   try{new Notification('ALERTA-SEGURO — prazo da jornada',{body:texto,tag:'alerta-seguro-prazo'});}catch(e){}
@@ -352,19 +352,7 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
-el('simularPareamento').addEventListener('click',()=>{
- const ligado=el('simularPareamento').dataset.ligado!=='true';
- el('simularPareamento').dataset.ligado=String(ligado);
- el('bluetoothStatus').textContent=ligado?'Bluetooth: conectado — SIMULAÇÃO, sem dispositivo físico.':'Bluetooth: não conectado — modo de simulação.';
- el('simularPareamento').textContent=ligado?'ENCERRAR SIMULAÇÃO DE PAREAMENTO':'SIMULAR PAREAMENTO BLUETOOTH';
- el('dispositivoEstado').textContent=ligado?'Pareamento demonstrativo ativado. Nenhum equipamento real foi conectado.':'Simulação de pareamento encerrada.';
-});
-el('simularBotaoFisico').addEventListener('click',()=>{
- el('dispositivoEstado').textContent='Botão físico SOS simulado no celular. Confirme o pedido na janela seguinte.';
- acionarSOS();
- if(sosConfirmado) el('dispositivoEstado').textContent='Acionamento SOS simulado registrado nesta tela. Nenhuma mensagem foi enviada automaticamente.';
-});
+el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);
 </script>
 
 <script>
@@ -487,6 +475,27 @@ el('simularBotaoFisico').addEventListener('click',()=>{
   if(!start||!stop) return;
   let role=null, publishTimer=null, otherMarker=null, unsubscribeVictim=null, unsubscribeAggressor=null;
   let otherPositions={vitima:null,agressor:null};
+  let alertaPerimetroAtivo=false;
+  function emitirAvisoPerimetro(distancia){
+    const painel=$('painelAlertaPerimetro');
+    if(!painel) return;
+    painel.textContent='⚠️ ALERTA DE TESTE: segundo aparelho dentro do perímetro de 2 km. Distância atual: '+Math.round(distancia)+' metros.';
+    painel.style.background='#fff1f0';painel.style.borderColor='#dc2626';painel.style.color='#991b1b';
+    const modo=$('modo').value;
+    if(modo==='vibracao' && navigator.vibrate) navigator.vibrate([700,250,700,250,700]);
+    if(modo==='sonoro'){
+      try{const C=window.AudioContext||window.webkitAudioContext;if(C){const audio=new C(),osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.value=.18;osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+1.1);osc.onended=()=>audio.close();}}catch(e){}
+    }
+    const hist=$('historicoSOS');
+    if(hist && hist.textContent.includes('Nenhuma entrada')) hist.textContent='';
+    if(hist){const item=document.createElement('p');item.textContent=new Date().toLocaleString('pt-BR')+' — Entrada no perímetro de teste; distância '+Math.round(distancia)+' m.';hist.prepend(item);while(hist.children.length>20)hist.removeChild(hist.lastChild);}
+  }
+  function limparAvisoPerimetro(){
+    const painel=$('painelAlertaPerimetro');if(!painel)return;
+    painel.textContent='Perímetro liberado. O segundo aparelho está fora do raio de 2 km.';
+    painel.style.background='#edf8f1';painel.style.borderColor='#86c99c';painel.style.color='#245b35';
+    if(navigator.vibrate) navigator.vibrate(0);
+  }
   const adminUid='g7esJjfs3PNPD1gZi8FlyZnGRVJ3';
   const locations=db.collection('localizacoes_teste');
   function isAdmin(user){
@@ -503,6 +512,10 @@ el('simularBotaoFisico').addEventListener('click',()=>{
     proximity.textContent=inside
       ? 'ALERTA DE TESTE: os aparelhos estão a '+Math.round(d)+' m. O segundo aparelho está dentro do raio de 2 km.'
       : 'Teste: distância entre os aparelhos: '+(d/1000).toFixed(2)+' km. O segundo aparelho está fora do raio de 2 km.';
+    if(inside && !alertaPerimetroAtivo){alertaPerimetroAtivo=true;emitirAvisoPerimetro(d);}
+    else if(inside && alertaPerimetroAtivo){const painel=$('painelAlertaPerimetro');if(painel)painel.textContent='⚠️ ALERTA DE TESTE: segundo aparelho dentro do perímetro de 2 km. Distância atual: '+Math.round(d)+' metros.';}
+    else if(!inside && alertaPerimetroAtivo){alertaPerimetroAtivo=false;limparAvisoPerimetro();}
+    else if(!inside){const painel=$('painelAlertaPerimetro');if(painel)painel.textContent='Monitoramento ativo. Nenhuma entrada no perímetro de 2 km detectada.';}
     if(zonaCirculo && zonaSalva){
       zonaCirculo.setStyle(inside
         ? {color:'#dc2626',fillColor:'#ef4444',fillOpacity:0.22}
