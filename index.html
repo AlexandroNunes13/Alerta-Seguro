@@ -80,6 +80,18 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <div id="estadoZona" class="zone-info" role="status" aria-live="polite">Nenhuma área personalizada cadastrada.</div>
 <p class="small">A detecção funciona enquanto esta página estiver aberta e o GPS estiver ativo. Não há consulta a dados policiais ou alertas oficiais.</p>
 </section>
+
+<section class="card" id="compartilhamentoTeste">
+<h3>Teste de proximidade entre dois aparelhos</h3>
+<p>Recurso experimental. Use somente aparelhos sob seu controle e com consentimento de quem participa. A localização só é enviada enquanto o compartilhamento estiver ligado e esta página permanecer aberta.</p>
+<label for="papelTeste">Este aparelho será:</label>
+<select id="papelTeste"><option value="vitima">Aparelho de referência (vítima de teste)</option><option value="agressor">Segundo aparelho (agressor de teste)</option></select>
+<button id="iniciarCompartilhamento" disabled>INICIAR COMPARTILHAMENTO DE TESTE</button>
+<button id="pararCompartilhamento" class="stop" disabled>PARAR E APAGAR MINHA POSIÇÃO</button>
+<p id="estadoCompartilhamento" class="zone-info" role="status" aria-live="polite">Entre como administrador e inicie o GPS para preparar o teste.</p>
+<p id="estadoProximidade" class="zone-info" role="status" aria-live="polite">Aguardando posições dos dois aparelhos.</p>
+<p class="small">No teste, os dois aparelhos precisam entrar com a conta administrativa de demonstração. Não use este modo com dados reais: a conta administrativa não é uma identidade individual de vítima ou agressor.</p>
+</section>
 <section class="card">
 <h3>Emergência</h3>
 <p>Use o botão SOS somente se precisar pedir ajuda. Você poderá confirmar e compartilhar sua localização manualmente.</p>
@@ -438,6 +450,109 @@ el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.
       $('adminEmail').disabled = false;
       $('adminSenha').disabled = false;
     }
+  });
+})();
+</script>
+
+
+<script>
+// ALERTA-SEGURO-TESTE-LOCALIZACAO: compartilhamento voluntário, somente para demonstração autorizada.
+(function(){
+  if(!window.firebase || !firebase.apps.length) return;
+  const auth=firebase.auth(), db=firebase.firestore();
+  const $=id=>document.getElementById(id);
+  const start=$('iniciarCompartilhamento'), stop=$('pararCompartilhamento');
+  const state=$('estadoCompartilhamento'), proximity=$('estadoProximidade');
+  if(!start||!stop) return;
+  let role=null, publishTimer=null, otherMarker=null, unsubscribeVictim=null, unsubscribeAggressor=null;
+  let otherPositions={vitima:null,agressor:null};
+  const adminUid='g7esJjfs3PNPD1gZi8FlyZnGRVJ3';
+  const locations=db.collection('localizacoes_teste');
+  function isAdmin(user){
+    return db.collection('usuarios').doc(user.uid).get().then(doc=>{
+      const p=doc.exists?(doc.data()||{}):{};
+      return user.uid===adminUid && p.perfil==='administrador' && (p.ativo===true || p.status==='ativo');
+    });
+  }
+  function updateProximity(){
+    const v=otherPositions.vitima, a=otherPositions.agressor;
+    if(!v || !a){proximity.textContent='Aguardando o outro aparelho compartilhar a localização.';return;}
+    const d=distanciaMetros({lat:v.lat,lon:v.lon},{lat:a.lat,lon:a.lon});
+    const inside=d<=2000;
+    proximity.textContent=inside
+      ? 'ALERTA DE TESTE: os aparelhos estão a '+Math.round(d)+' m. O segundo aparelho está dentro do raio de 2 km.'
+      : 'Teste: distância entre os aparelhos: '+(d/1000).toFixed(2)+' km. O segundo aparelho está fora do raio de 2 km.';
+    if(zonaCirculo && zonaSalva){
+      zonaCirculo.setStyle(inside
+        ? {color:'#dc2626',fillColor:'#ef4444',fillOpacity:0.22}
+        : {color:'#16a34a',fillColor:'#22c55e',fillOpacity:0.16});
+    }
+    if(map && window.L){
+      const p=role==='vitima'?a:v;
+      if(!otherMarker) otherMarker=L.marker([p.lat,p.lon]).addTo(map).bindTooltip('Outro aparelho (teste)');
+      else otherMarker.setLatLng([p.lat,p.lon]);
+    }
+  }
+  function listen(){
+    if(unsubscribeVictim) unsubscribeVictim();
+    if(unsubscribeAggressor) unsubscribeAggressor();
+    unsubscribeVictim=locations.doc('vitima').onSnapshot(s=>{
+      otherPositions.vitima=s.exists && s.data().compartilhando===true ? s.data() : null;
+      if(otherPositions.vitima){
+        zonaSalva={lat:otherPositions.vitima.lat,lon:otherPositions.vitima.lon,raio:2000};
+        if(typeof desenharZona==='function') desenharZona();
+      }
+      updateProximity();
+    },e=>{proximity.textContent='Falha ao ler posição de teste: '+e.message;});
+    unsubscribeAggressor=locations.doc('agressor').onSnapshot(s=>{
+      otherPositions.agressor=s.exists && s.data().compartilhando===true ? s.data() : null;
+      updateProximity();
+    },e=>{proximity.textContent='Falha ao ler posição de teste: '+e.message;});
+  }
+  async function publish(){
+    if(!role || !ultimaPosicao) return;
+    await locations.doc(role).set({
+      papel:role, lat:ultimaPosicao.lat, lon:ultimaPosicao.lon,
+      precisao:ultimaPosicao.accuracy||null, compartilhando:true,
+      atualizadoEm:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }
+  start.addEventListener('click',async()=>{
+    const user=auth.currentUser;
+    if(!user){state.textContent='Entre primeiro com a conta autorizada de demonstração.';return;}
+    if(!ativo || !ultimaPosicao){state.textContent='Inicie o GPS e aguarde uma leitura válida antes de compartilhar.';return;}
+    start.disabled=true;
+    try{
+      if(!(await isAdmin(user))) throw new Error('Apenas a conta administradora autorizada pode executar este teste.');
+      role=$('papelTeste').value;
+      await publish();
+      publishTimer=setInterval(()=>publish().catch(e=>state.textContent='Falha ao atualizar posição: '+e.message),5000);
+      listen();
+      $('papelTeste').disabled=true;stop.disabled=false;
+      state.textContent='Compartilhamento de teste ativo para '+role+'. Para encerrar, toque em PARAR.';
+    }catch(e){state.textContent=e.message;start.disabled=false;}
+  });
+  stop.addEventListener('click',async()=>{
+    if(publishTimer) clearInterval(publishTimer);
+    publishTimer=null;
+    try{if(role) await locations.doc(role).delete();}catch(e){state.textContent='Não foi possível apagar a posição: '+e.message;return;}
+    role=null;start.disabled=false;stop.disabled=true;$('papelTeste').disabled=false;
+    if(unsubscribeVictim) unsubscribeVictim();
+    if(unsubscribeAggressor) unsubscribeAggressor();
+    if(otherMarker&&map){map.removeLayer(otherMarker);otherMarker=null;}
+    otherPositions={vitima:null,agressor:null};
+    if(zonaCirculo&&typeof desenharZona==='function') desenharZona();
+    state.textContent='Compartilhamento encerrado e posição deste aparelho apagada.';
+    proximity.textContent='Aguardando posições dos dois aparelhos.';
+  });
+  auth.onAuthStateChanged(async user=>{
+    if(!user){start.disabled=true;state.textContent='Entre como administrador para liberar o teste.';return;}
+    try{
+      const ok=await isAdmin(user);
+      start.disabled=!ok;
+      state.textContent=ok?'Conta administrativa confirmada. Escolha o papel deste aparelho e inicie o GPS.':'Conta sem autorização para o teste.';
+      if(ok) listen();
+    }catch(e){start.disabled=true;state.textContent='Não foi possível validar a conta: '+e.message;}
   });
 })();
 </script>
