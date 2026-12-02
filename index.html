@@ -33,6 +33,15 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 #contatoNome,#contatoTelefone,#destinoJornada{width:100%;padding:13px;border:1px solid #d8e2ec;border-radius:11px;background:#fbfcfe}
 #textoSOS{font:inherit}
 .zone-info{padding:12px;border-radius:12px;background:#eef6ff;border:1px solid #c9e3f6;color:#28445e;margin:10px 0}
+#alertaTelaCheia[hidden]{display:none}
+#alertaTelaCheia{position:fixed;inset:0;z-index:99999;background:#b5121b;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;overflow:auto}
+#alertaTelaCheia .alerta-faixa{font-size:clamp(16px,4vw,22px);font-weight:900;letter-spacing:2px;border:2px solid #fff;border-radius:8px;padding:9px 15px;margin-bottom:22px}
+#alertaTelaCheia h2{font-size:clamp(34px,9vw,58px);line-height:1.04;margin:8px 0 18px;font-weight:950;text-transform:uppercase}
+#alertaTelaCheia .alerta-mensagem{font-size:clamp(19px,5vw,27px);line-height:1.35;font-weight:750;max-width:650px}
+#alertaTelaCheia .alerta-detalhe{font-size:16px;margin:20px 0;line-height:1.5}
+#alertaTelaCheia button{background:#fff;color:#9b1018;font-size:18px;font-weight:900;max-width:420px;padding:18px;border:3px solid #fff}
+@media(prefers-reduced-motion:no-preference){#alertaTelaCheia:not([hidden]){animation:alertaPulso 1s ease-in-out infinite alternate}@keyframes alertaPulso{from{background:#a80e17}to{background:#d51e29}}}
+
 @media(min-width:560px){main{padding-top:20px}.card{padding:22px}}
 @media(prefers-reduced-motion:no-preference){.card{animation:rise .35s ease both}@keyframes rise{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}}
 </style>
@@ -44,6 +53,14 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 </head>
 <body>
 <header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.2 · PROTÓTIPO</strong></header>
+<div id="alertaTelaCheia" hidden role="alertdialog" aria-modal="true" aria-labelledby="tituloAlertaGrande" aria-describedby="mensagemAlertaGrande">
+ <div class="alerta-faixa">ALERTA-SEGURO · AVISO DE EMERGÊNCIA</div>
+ <h2 id="tituloAlertaGrande">ATENÇÃO!</h2>
+ <div class="alerta-mensagem" id="mensagemAlertaGrande">ENTRADA NO PERÍMETRO DE PROTEÇÃO DETECTADA.</div>
+ <div class="alerta-detalhe" id="detalheAlertaGrande">Alerta experimental de proximidade.</div>
+ <button id="fecharAlertaGrande" type="button">ENTENDI — FECHAR AVISO</button>
+ <p class="small" style="color:#fff!important;max-width:600px">Aviso experimental do protótipo. Não é uma notificação oficial da Defesa Civil nem substitui os serviços de emergência.</p>
+</div>
 <main>
 
 <section class="card" id="acessoAdmin">
@@ -463,11 +480,26 @@ el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.
   let role=null, publishTimer=null, otherMarker=null, unsubscribeVictim=null, unsubscribeAggressor=null;
   let otherPositions={vitima:null,agressor:null};
   let alertaPerimetroAtivo=false;
+  function mostrarAlertaGrande(distancia){
+    const tela=$('alertaTelaCheia');
+    if(!tela)return;
+    $('mensagemAlertaGrande').textContent='SEGUNDO APARELHO ENTROU NA ÁREA DE PROTEÇÃO DE 2 QUILÔMETROS.';
+    $('detalheAlertaGrande').textContent='Distância detectada: '+Math.round(distancia)+' metros. Horário: '+new Date().toLocaleTimeString('pt-BR')+'.';
+    tela.hidden=false;
+    document.body.style.overflow='hidden';
+  }
+  function fecharAlertaGrande(){
+    const tela=$('alertaTelaCheia');
+    if(tela)tela.hidden=true;
+    document.body.style.overflow='';
+  }
+  $('fecharAlertaGrande').addEventListener('click',fecharAlertaGrande);
   function emitirAvisoPerimetro(distancia){
     const painel=$('painelAlertaPerimetro');
     if(!painel) return;
     painel.textContent='⚠️ ALERTA DE TESTE: segundo aparelho dentro do perímetro de 2 km. Distância atual: '+Math.round(distancia)+' metros.';
     painel.style.background='#fff1f0';painel.style.borderColor='#dc2626';painel.style.color='#991b1b';
+    mostrarAlertaGrande(distancia);
     const modo=$('modo').value;
     if(modo==='vibracao' && navigator.vibrate) navigator.vibrate([700,250,700,250,700]);
     if(modo==='sonoro'){
@@ -482,6 +514,7 @@ el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.
     painel.textContent='Perímetro liberado. O segundo aparelho está fora do raio de 2 km.';
     painel.style.background='#edf8f1';painel.style.borderColor='#86c99c';painel.style.color='#245b35';
     if(navigator.vibrate) navigator.vibrate(0);
+    fecharAlertaGrande();
   }
   const adminUid='g7esJjfs3PNPD1gZi8FlyZnGRVJ3';
   const locations=db.collection('localizacoes_teste');
