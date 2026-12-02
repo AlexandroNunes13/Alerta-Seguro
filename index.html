@@ -92,26 +92,10 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <p id="estadoProximidade" class="zone-info" role="status" aria-live="polite">Aguardando posições dos dois aparelhos.</p>
 <p class="small">No teste, os dois aparelhos precisam entrar com a conta administrativa de demonstração. Não use este modo com dados reais: a conta administrativa não é uma identidade individual de vítima ou agressor.</p>
 </section>
-<section class="card" id="dispositivoSOS">
-<h3>Dispositivo portátil SOS — simulação</h3>
-<p>Esta área demonstra como será o uso de um pequeno botão SOS conectado ao celular. Ainda não há pareamento Bluetooth real nem comunicação com equipamento físico.</p>
-<div id="bluetoothStatus" class="zone-info" role="status" aria-live="polite">Bluetooth: não conectado — modo de simulação.</div>
-<button id="simularPareamento">SIMULAR PAREAMENTO BLUETOOTH</button>
-<button id="simularBotaoFisico" class="sos">SIMULAR BOTÃO FÍSICO SOS</button>
-<p id="dispositivoEstado" class="small" role="status" aria-live="polite">Aguardando teste do dispositivo portátil.</p>
-<p class="small">O pareamento exibido é apenas visual. O SOS exige confirmação e o compartilhamento da localização continua manual.</p>
-</section>
-<section class="card">
-<h3>Emergência</h3>
-<p>Use o botão SOS somente se precisar pedir ajuda. Você poderá confirmar e compartilhar sua localização manualmente.</p>
-<button id="sos" class="sos">🆘 SOS — PEDIR AJUDA</button>
-<div id="sosEstado" class="sos-state" role="status" aria-live="polite">SOS não acionado.</div>
-<button id="compartilhar" class="sos-share" disabled>COMPARTILHAR MINHA LOCALIZAÇÃO</button>
-<div id="previaSOS" class="sos-state" hidden>
-<strong>Prévia da mensagem SOS</strong>
-<textarea id="textoSOS" readonly rows="5" style="width:100%;margin-top:8px;padding:10px;border:1px solid #b8c6d3;border-radius:8px"></textarea>
-</div>
-<p class="small">Este protótipo não envia alertas automaticamente à polícia, ao SAMU ou a contatos. O compartilhamento depende da sua confirmação no celular.</p>
+<section class="card" id="alertaPerimetro">
+<h3>Alerta de entrada no perímetro</h3>
+<div id="painelAlertaPerimetro" class="zone-info" role="alert" aria-live="assertive">MONITORAMENTO DE TESTE — aguardando a localização dos dois aparelhos.</div>
+<p class="small">Quando o segundo aparelho de teste entrar no raio de 2 km da localização de referência, este painel emitirá aviso visual e, conforme o modo escolhido, som ou vibração. O alerta só funciona com os dois aparelhos compartilhando a localização, GPS ativo e página aberta.</p>
 </section>
 <section class="card">
 <h3>Contato de confiança</h3>
@@ -252,32 +236,7 @@ function salvarContato(){
  try{localStorage.setItem('alertaSeguroContato',JSON.stringify(contatoSalvo));el('contatoStatus').textContent='Contato salvo neste aparelho: '+nome+'.';}
  catch(e){el('contatoStatus').textContent='Não foi possível salvar neste navegador.';}
 }
-function registrarAlerta(mensagem){
- const item=document.createElement('p');item.textContent=new Date().toLocaleString('pt-BR')+' — '+mensagem;
- const lista=el('historicoSOS');if(lista.textContent==='Nenhum alerta compartilhado nesta sessão.')lista.textContent='';
- lista.prepend(item);while(lista.children.length>10)lista.removeChild(lista.lastChild);
-}
-function acionarSOS(){
- if(!confirm('Confirma que precisa de ajuda? Após confirmar, você poderá compartilhar sua localização pelo celular.'))return;
- sosConfirmado=true;
- el('sosEstado').textContent=ultimaPosicao
-  ? 'SOS PREPARADO. Última localização disponível: '+ultimaPosicao.lat.toFixed(6)+', '+ultimaPosicao.lon.toFixed(6)+'. Toque em COMPARTILHAR para escolher um contato ou aplicativo.'
-  : 'SOS PREPARADO, mas ainda não há localização GPS. Inicie o GPS para registrar sua posição.';
- el('compartilhar').disabled=!ultimaPosicao;
-}
-async function compartilharSOS(){
- if(!sosConfirmado||!ultimaPosicao)return;
- const link='https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon;
- const horario=new Date().toLocaleString('pt-BR');
- const pessoa=contatoSalvo?'Contato de confiança: '+contatoSalvo.nome+(contatoSalvo.telefone?' ('+contatoSalvo.telefone+')':'')+'. ':' ';
- const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
- el('textoSOS').value=mensagem;el('previaSOS').hidden=false;
- try{
-  if(navigator.share){await navigator.share({title:'ALERTA-SEGURO — pedido de ajuda',text:mensagem,url:link});registrarAlerta('Compartilhamento concluído pelo menu do aparelho.');el('sosEstado').textContent='Compartilhamento concluído. Verifique o aplicativo escolhido.';}
-  else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(mensagem);el('sosEstado').textContent='Mensagem copiada. Abra seu aplicativo de mensagens e envie para '+(contatoSalvo?contatoSalvo.nome:'seu contato de confiança')+'.';registrarAlerta('Mensagem copiada para envio manual.');}
-  else{window.prompt('Copie e envie esta mensagem ao seu contato:',mensagem);}
- }catch(e){if(e.name!=='AbortError')el('sosEstado').textContent='Não foi possível abrir o compartilhamento. Tente novamente.';}
-}
+
 function avisarPrazo(){
  if(prazoAvisado)return;prazoAvisado=true;
  const texto='O prazo da sua jornada terminou. Se estiver tudo bem, confirme sua chegada e avise seu contato de confiança.';
