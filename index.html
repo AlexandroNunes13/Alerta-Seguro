@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>ALERTA-SEGURO 1.1</title>
+<title>ALERTA-SEGURO 1.2</title>
 <style>
 :root{--navy:#10243a;--blue:#1769aa;--ink:#172b40;--muted:#63758a;--bg:#f3f6fa;--line:#e3eaf1}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -33,14 +33,53 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 #contatoNome,#contatoTelefone,#destinoJornada{width:100%;padding:13px;border:1px solid #d8e2ec;border-radius:11px;background:#fbfcfe}
 #textoSOS{font:inherit}
 .zone-info{padding:12px;border-radius:12px;background:#eef6ff;border:1px solid #c9e3f6;color:#28445e;margin:10px 0}
+#alertaTelaCheia[hidden]{display:none}
+#alertaTelaCheia{position:fixed;inset:0;z-index:99999;background:#b5121b;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;overflow:auto}
+#alertaTelaCheia .alerta-faixa{font-size:clamp(16px,4vw,22px);font-weight:900;letter-spacing:2px;border:2px solid #fff;border-radius:8px;padding:9px 15px;margin-bottom:22px}
+#alertaTelaCheia h2{font-size:clamp(34px,9vw,58px);line-height:1.04;margin:8px 0 18px;font-weight:950;text-transform:uppercase}
+#alertaTelaCheia .alerta-mensagem{font-size:clamp(19px,5vw,27px);line-height:1.35;font-weight:750;max-width:650px}
+#alertaTelaCheia .alerta-detalhe{font-size:16px;margin:20px 0;line-height:1.5}
+#alertaTelaCheia button{background:#fff;color:#9b1018;font-size:18px;font-weight:900;max-width:420px;padding:18px;border:3px solid #fff}
+@media(prefers-reduced-motion:no-preference){#alertaTelaCheia:not([hidden]){animation:alertaPulso 1s ease-in-out infinite alternate}@keyframes alertaPulso{from{background:#a80e17}to{background:#d51e29}}}
+
 @media(min-width:560px){main{padding-top:20px}.card{padding:22px}}
 @media(prefers-reduced-motion:no-preference){.card{animation:rise .35s ease both}@keyframes rise{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
-<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.1 · PROTÓTIPO</strong></header>
+<header><h1>🛡️ ALERTA-SEGURO</h1><p>Proteção e localização inteligente</p><strong>VERSÃO 1.2 · PROTÓTIPO</strong></header>
+<div id="alertaTelaCheia" hidden role="alertdialog" aria-modal="true" aria-labelledby="tituloAlertaGrande" aria-describedby="mensagemAlertaGrande">
+ <div class="alerta-faixa">ALERTA-SEGURO · AVISO DE EMERGÊNCIA</div>
+ <h2 id="tituloAlertaGrande">ATENÇÃO!</h2>
+ <div class="alerta-mensagem" id="mensagemAlertaGrande">ENTRADA NO PERÍMETRO DE PROTEÇÃO DETECTADA.</div>
+ <div class="alerta-detalhe" id="detalheAlertaGrande">Alerta experimental de proximidade.</div>
+ <button id="fecharAlertaGrande" type="button">ENTENDI — FECHAR AVISO</button>
+ <p class="small" style="color:#fff!important;max-width:600px">Aviso experimental do protótipo. Não é uma notificação oficial da Defesa Civil nem substitui os serviços de emergência.</p>
+</div>
 <main>
+
+<section class="card" id="acessoAdmin">
+<h3>Acesso da unidade policial / administrador</h3>
+<p>Entre com a conta autorizada no Firebase. Este painel é restrito ao administrador cadastrado; não use dados reais de vítimas ou investigados neste protótipo.</p>
+<label for="adminEmail">E-mail</label>
+<input id="adminEmail" type="email" autocomplete="username" placeholder="E-mail do administrador" style="width:100%;padding:12px;border:1px solid #b8c6d3;border-radius:8px">
+<label for="adminSenha">Senha</label>
+<input id="adminSenha" type="password" autocomplete="current-password" placeholder="Senha" style="width:100%;padding:12px;border:1px solid #b8c6d3;border-radius:8px">
+<button id="adminEntrar">ENTRAR</button>
+<button id="adminSair" class="stop" hidden>SAIR</button>
+<p id="adminStatus" class="zone-info" role="status" aria-live="polite">Firebase aguardando autenticação.</p>
+<div id="adminPainel" hidden>
+<strong>Acesso administrativo confirmado.</strong>
+<p class="small" id="adminResumo">Consultando as coleções autorizadas...</p>
+</div>
+<p class="small">A autenticação não substitui as regras do Firestore. O acesso aos registros continua controlado pelas regras publicadas no Firebase.</p>
+</section>
+
 <section class="card">
 <h3 id="status">GPS aguardando autorização</h3>
 <button id="iniciar">INICIAR GPS</button><button class="stop" id="parar">PARAR GPS</button>
@@ -58,17 +97,29 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <div id="estadoZona" class="zone-info" role="status" aria-live="polite">Nenhuma área personalizada cadastrada.</div>
 <p class="small">A detecção funciona enquanto esta página estiver aberta e o GPS estiver ativo. Não há consulta a dados policiais ou alertas oficiais.</p>
 </section>
-<section class="card">
-<h3>Emergência</h3>
-<p>Use o botão SOS somente se precisar pedir ajuda. Você poderá confirmar e compartilhar sua localização manualmente.</p>
-<button id="sos" class="sos">🆘 SOS — PEDIR AJUDA</button>
-<div id="sosEstado" class="sos-state" role="status" aria-live="polite">SOS não acionado.</div>
-<button id="compartilhar" class="sos-share" disabled>COMPARTILHAR MINHA LOCALIZAÇÃO</button>
-<div id="previaSOS" class="sos-state" hidden>
-<strong>Prévia da mensagem SOS</strong>
-<textarea id="textoSOS" readonly rows="5" style="width:100%;margin-top:8px;padding:10px;border:1px solid #b8c6d3;border-radius:8px"></textarea>
-</div>
-<p class="small">Este protótipo não envia alertas automaticamente à polícia, ao SAMU ou a contatos. O compartilhamento depende da sua confirmação no celular.</p>
+
+<section class="card" id="compartilhamentoTeste">
+<h3>Teste de proximidade entre dois aparelhos</h3>
+<p>Recurso experimental. Use somente aparelhos sob seu controle e com consentimento de quem participa. A localização só é enviada enquanto o compartilhamento estiver ligado e esta página permanecer aberta.</p>
+<label for="papelTeste">Este aparelho será:</label>
+<select id="papelTeste"><option value="vitima">Aparelho de referência (vítima de teste)</option><option value="agressor">Segundo aparelho (agressor de teste)</option></select>
+<button id="iniciarCompartilhamento" disabled>INICIAR COMPARTILHAMENTO DE TESTE</button>
+<button id="pararCompartilhamento" class="stop" disabled>PARAR E APAGAR MINHA POSIÇÃO</button>
+<p id="estadoCompartilhamento" class="zone-info" role="status" aria-live="polite">Entre como administrador e inicie o GPS para preparar o teste.</p>
+<p id="estadoProximidade" class="zone-info" role="status" aria-live="polite">Aguardando posições dos dois aparelhos.</p>
+<p class="small">No teste, os dois aparelhos precisam entrar com a conta administrativa de demonstração. Não use este modo com dados reais: a conta administrativa não é uma identidade individual de vítima ou agressor.</p>
+</section>
+<section class="card" id="alertaPerimetro">
+<h3>Alerta de entrada no perímetro</h3>
+<div id="painelAlertaPerimetro" class="zone-info" role="alert" aria-live="assertive">MONITORAMENTO DE TESTE — aguardando a localização dos dois aparelhos.</div>
+<p class="small">Quando o segundo aparelho de teste entrar no raio de 2 km da localização de referência, este painel emitirá aviso visual e, conforme o modo escolhido, som ou vibração. O alerta só funciona com os dois aparelhos compartilhando a localização, GPS ativo e página aberta.</p>
+</section>
+<section class="card" id="sosEmergencia">
+<h3>Pedido de ajuda — SOS</h3>
+<p>Use este botão para preparar e compartilhar uma mensagem de ajuda com sua localização mais recente e o contato de confiança cadastrado.</p>
+<button id="acionarSOS" class="sos" type="button">🆘 ACIONAR SOS</button>
+<p id="estadoSOS" class="sos-state" role="status" aria-live="polite">SOS pronto. Confira se o GPS está atualizado e cadastre um contato de confiança.</p>
+<p class="small">O botão não chama automaticamente a polícia nem garante o envio da mensagem. Em emergência, ligue 190. Este protótipo depende do aparelho, da conexão e da ação de compartilhamento.</p>
 </section>
 <section class="card">
 <h3>Contato de confiança</h3>
@@ -98,8 +149,8 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <p class="small">Importante: a jornada é salva neste aparelho, mas a contagem e os avisos dependem de a página estar aberta. Notificações do navegador podem não funcionar com a página fechada ou o celular bloqueado. Não há monitoramento contínuo nem envio automático de pedidos de ajuda.</p>
 </section>
 <section class="card">
-<h3>Histórico de alertas</h3>
-<div id="historicoSOS">Nenhum alerta compartilhado nesta sessão.</div>
+<h3>Histórico de alertas de perímetro</h3>
+<div id="historicoSOS">Nenhuma entrada no perímetro detectada nesta sessão.</div>
 </section>
 <section class="card">
 <h3>Modo de aviso</h3>
@@ -118,7 +169,7 @@ label{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;color:#4256
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const el=id=>document.getElementById(id);
-let map=null,marcador=null,circulo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null,sosConfirmado=false;
+let map=null,marcador=null,circulo=null,zonaCirculo=null,timer=null,ativo=false,solicitacaoPendente=false,ultimaLeitura=null,ultimaPosicao=null;
 let contatoSalvo=null, jornadaFim=null, jornadaTimer=null, jornadaDestino='', prazoAvisado=false;
 let zonaSalva=null, dentroZona=false, avisoGPSParado=false;
 try{contatoSalvo=JSON.parse(localStorage.getItem('alertaSeguroContato')||'null')}catch(e){}
@@ -145,18 +196,25 @@ function avaliarZona(){
  }else if(!dentro&&dentroZona){el('estadoZona').textContent='Você saiu da área personalizada. Monitoramento continua enquanto o GPS estiver ativo.';}
  dentroZona=dentro;
 }
+function desenharZona(){
+ if(!map)return;
+ if(zonaCirculo){map.removeLayer(zonaCirculo);zonaCirculo=null;}
+ if(!zonaSalva)return;
+ zonaCirculo=L.circle([zonaSalva.lat,zonaSalva.lon],{radius:zonaSalva.raio,color:'#16a34a',weight:3,opacity:0.9,fillColor:'#22c55e',fillOpacity:0.16}).addTo(map);
+}
 function restaurarZona(){
  try{zonaSalva=JSON.parse(localStorage.getItem('alertaSeguroZona')||'null');}catch(e){zonaSalva=null;}
- if(zonaSalva)el('estadoZona').textContent='Área cadastrada: raio de '+zonaSalva.raio+' metros. Aguardando GPS para verificar.';
+ if(zonaSalva){el('estadoZona').textContent='Área cadastrada: raio de '+zonaSalva.raio+' metros. Aguardando GPS para verificar.';desenharZona();}
 }
 function marcarZona(){
  if(!ultimaPosicao){el('estadoZona').textContent='Inicie o GPS e aguarde uma leitura antes de marcar a área.';return;}
  zonaSalva={lat:ultimaPosicao.lat,lon:ultimaPosicao.lon,raio:Number(el('raioZona').value)};
- try{localStorage.setItem('alertaSeguroZona',JSON.stringify(zonaSalva));el('estadoZona').textContent='Área personalizada salva com raio de '+zonaSalva.raio+' metros ao redor da sua localização atual.';dentroZona=false;avaliarZona();}
+ try{localStorage.setItem('alertaSeguroZona',JSON.stringify(zonaSalva));desenharZona();el('estadoZona').textContent='Área personalizada salva com raio de '+zonaSalva.raio+' metros ao redor da sua localização atual. Círculo verde exibido no mapa.';dentroZona=false;avaliarZona();}
  catch(e){el('estadoZona').textContent='Não foi possível salvar a área neste aparelho.';}
 }
 function removerZona(){
  zonaSalva=null;dentroZona=false;
+ if(zonaCirculo&&map){map.removeLayer(zonaCirculo);zonaCirculo=null;}
  try{localStorage.removeItem('alertaSeguroZona');}catch(e){}
  el('estadoZona').textContent='Área personalizada removida.';
 }
@@ -178,7 +236,7 @@ function atualizar(p){
  el('lat').textContent=c.latitude.toFixed(6);el('lon').textContent=c.longitude.toFixed(6);
  el('prec').textContent='± '+Math.round(c.accuracy)+' metros';
  if(map){const pos=[c.latitude,c.longitude];if(!marcador){marcador=L.marker(pos).addTo(map);circulo=L.circle(pos,{radius:c.accuracy}).addTo(map);map.setView(pos,16)}else{marcador.setLatLng(pos);circulo.setLatLng(pos);circulo.setRadius(c.accuracy)}}
- leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';avaliarZona();avaliarZona();
+ leituras.unshift({timestamp:p.timestamp,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});leituras=leituras.slice(0,30);try{localStorage.setItem('alertaSeguroHistoricoGPS',JSON.stringify(leituras));}catch(e){}renderHistoricoGPS();el('status').textContent='GPS ATIVO';avaliarZona();
 }
 function solicitar(){
  if(!ativo||solicitacaoPendente)return;
@@ -202,36 +260,11 @@ function salvarContato(){
  try{localStorage.setItem('alertaSeguroContato',JSON.stringify(contatoSalvo));el('contatoStatus').textContent='Contato salvo neste aparelho: '+nome+'.';}
  catch(e){el('contatoStatus').textContent='Não foi possível salvar neste navegador.';}
 }
-function registrarAlerta(mensagem){
- const item=document.createElement('p');item.textContent=new Date().toLocaleString('pt-BR')+' — '+mensagem;
- const lista=el('historicoSOS');if(lista.textContent==='Nenhum alerta compartilhado nesta sessão.')lista.textContent='';
- lista.prepend(item);while(lista.children.length>10)lista.removeChild(lista.lastChild);
-}
-function acionarSOS(){
- if(!confirm('Confirma que precisa de ajuda? Após confirmar, você poderá compartilhar sua localização pelo celular.'))return;
- sosConfirmado=true;
- el('sosEstado').textContent=ultimaPosicao
-  ? 'SOS PREPARADO. Última localização disponível: '+ultimaPosicao.lat.toFixed(6)+', '+ultimaPosicao.lon.toFixed(6)+'. Toque em COMPARTILHAR para escolher um contato ou aplicativo.'
-  : 'SOS PREPARADO, mas ainda não há localização GPS. Inicie o GPS para registrar sua posição.';
- el('compartilhar').disabled=!ultimaPosicao;
-}
-async function compartilharSOS(){
- if(!sosConfirmado||!ultimaPosicao)return;
- const link='https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon;
- const horario=new Date().toLocaleString('pt-BR');
- const pessoa=contatoSalvo?'Contato de confiança: '+contatoSalvo.nome+(contatoSalvo.telefone?' ('+contatoSalvo.telefone+')':'')+'. ':' ';
- const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO\n'+pessoa+'Data e hora: '+horario+'. Minha localização: '+link+' (precisão aproximada: '+Math.round(ultimaPosicao.accuracy)+' metros).';
- el('textoSOS').value=mensagem;el('previaSOS').hidden=false;
- try{
-  if(navigator.share){await navigator.share({title:'ALERTA-SEGURO — pedido de ajuda',text:mensagem,url:link});registrarAlerta('Compartilhamento concluído pelo menu do aparelho.');el('sosEstado').textContent='Compartilhamento concluído. Verifique o aplicativo escolhido.';}
-  else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(mensagem);el('sosEstado').textContent='Mensagem copiada. Abra seu aplicativo de mensagens e envie para '+(contatoSalvo?contatoSalvo.nome:'seu contato de confiança')+'.';registrarAlerta('Mensagem copiada para envio manual.');}
-  else{window.prompt('Copie e envie esta mensagem ao seu contato:',mensagem);}
- }catch(e){if(e.name!=='AbortError')el('sosEstado').textContent='Não foi possível abrir o compartilhamento. Tente novamente.';}
-}
+
 function avisarPrazo(){
  if(prazoAvisado)return;prazoAvisado=true;
- const texto='O prazo da sua jornada terminou. Se estiver tudo bem, confirme sua chegada no ALERTA-SEGURO.';
- el('estadoJornada').textContent='PRAZO DE CHEGADA ATINGIDO. '+texto+' Se precisar de ajuda, use o botão SOS.';
+ const texto='O prazo da sua jornada terminou. Se estiver tudo bem, confirme sua chegada e avise seu contato de confiança.';
+ el('estadoJornada').textContent='PRAZO DE CHEGADA ATINGIDO. '+texto+' Confira sua segurança e contate alguém de confiança, se necessário.';
  el('estadoJornada').style.background='#fff1f0';
  if('Notification' in window && Notification.permission==='granted'){
   try{new Notification('ALERTA-SEGURO — prazo da jornada',{body:texto,tag:'alerta-seguro-prazo'});}catch(e){}
@@ -290,6 +323,27 @@ async function compartilharJornada(){
  try{if(navigator.share)await navigator.share({title:'Minha jornada — ALERTA-SEGURO',text:msg});else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(msg);el('estadoJornada').textContent='Plano da jornada copiado. Cole e envie ao seu contato.';}else window.prompt('Copie o plano da jornada:',msg);}
  catch(e){if(e.name!=='AbortError')el('estadoJornada').textContent='Não foi possível abrir o compartilhamento.';}
 }
+async function acionarSOS(){
+ const local=ultimaPosicao
+  ? 'Minha última localização: https://www.google.com/maps?q='+ultimaPosicao.lat+','+ultimaPosicao.lon+'.'
+  : 'Ainda não há localização GPS disponível neste aparelho.';
+ const mensagem='PEDIDO DE AJUDA — ALERTA-SEGURO. Preciso de ajuda. '+local+' Contato de confiança: '+(contatoSalvo?contatoSalvo.nome:'não cadastrado')+'.';
+ el('estadoSOS').textContent='Preparando mensagem de ajuda...';
+ try{
+  if(navigator.share){
+   await navigator.share({title:'Pedido de ajuda — ALERTA-SEGURO',text:mensagem});
+   el('estadoSOS').textContent='Compartilhamento aberto. Selecione o contato e confirme o envio.';
+  }else if(navigator.clipboard&&navigator.clipboard.writeText){
+   await navigator.clipboard.writeText(mensagem);
+   el('estadoSOS').textContent='Mensagem copiada. Abra seu aplicativo de mensagens, escolha o contato e envie.';
+  }else{
+   window.prompt('Copie a mensagem de ajuda e envie ao seu contato:',mensagem);
+   el('estadoSOS').textContent='Confira a mensagem e envie manualmente ao contato de confiança.';
+  }
+ }catch(e){
+  if(e.name!=='AbortError')el('estadoSOS').textContent='Não foi possível abrir o compartilhamento. Tente novamente ou ligue 190 em caso de emergência.';
+ }
+}
 async function testar(){
  const modo=el('modo').value;
  if(modo==='sonoro'){
@@ -302,6 +356,259 @@ async function testar(){
   el('aviso').textContent='MODO SILENCIOSO ATIVO — aviso exibido somente nesta tela, sem som e sem vibração.';
  }
 }
-el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);carregarContato();el('salvarContato').addEventListener('click',salvarContato);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);el('sos').addEventListener('click',acionarSOS);el('compartilhar').addEventListener('click',compartilharSOS);
+el('abrirMapa').addEventListener('click',()=>{const url=el('abrirMapa').dataset.url;if(url)window.open(url,'_blank','noopener');});carregarContato();renderHistoricoGPS();restaurarJornada();restaurarZona();el('marcarZona').addEventListener('click',marcarZona);el('removerZona').addEventListener('click',removerZona);el('ativarNotificacoes').addEventListener('click',ativarNotificacoes);el('iniciarJornada').addEventListener('click',iniciarJornada);el('cheguei').addEventListener('click',finalizarJornada);el('compartilharJornada').addEventListener('click',compartilharJornada);el('salvarContato').addEventListener('click',salvarContato);el('acionarSOS').addEventListener('click',acionarSOS);el('iniciar').addEventListener('click',iniciar);el('parar').addEventListener('click',parar);el('testar').addEventListener('click',testar);
 </script>
+
+<script>
+(function(){
+  const firebaseConfig = {
+    apiKey: "AIzaSyD6HMATQUQHDsukyD8yAzG4GFXbRxfKEH4",
+    authDomain: "alerta-seguro-fb1c7.firebaseapp.com",
+    projectId: "alerta-seguro-fb1c7",
+    storageBucket: "alerta-seguro-fb1c7.firebasestorage.app",
+    messagingSenderId: "309331707882",
+    appId: "1:309331707882:web:5b8ed12825d16ff3859493"
+  };
+  const $ = id => document.getElementById(id);
+  const status = $('adminStatus');
+  const painel = $('adminPainel');
+  const entrar = $('adminEntrar');
+  const sair = $('adminSair');
+  if (!window.firebase || !firebase.initializeApp) {
+    status.textContent = 'Não foi possível carregar o Firebase. Verifique a conexão com a internet.';
+    entrar.disabled = true;
+    return;
+  }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  } catch (e) {
+    status.textContent = 'Falha ao inicializar o Firebase: ' + e.message;
+    entrar.disabled = true;
+    return;
+  }
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  async function conferirAdministrador(user) {
+    status.textContent = 'Verificando perfil e autorização...';
+    try {
+      const doc = await db.collection('usuarios').doc(user.uid).get();
+      if (!doc.exists) throw new Error('Perfil não encontrado na coleção usuarios.');
+      const perfil = doc.data() || {};
+      if (perfil.perfil !== 'administrador' || !(perfil.ativo === true || perfil.status === 'ativo')) {
+        throw new Error('Esta conta não está marcada como administrador ativo.');
+      }
+      status.textContent = 'Autenticado como administrador: ' + (user.email || 'conta autorizada') + '.';
+      painel.hidden = false;
+      sair.hidden = false;
+      entrar.hidden = true;
+      $('adminEmail').disabled = true;
+      $('adminSenha').disabled = true;
+      const nomes = ['vitimas','agressores','alertas'];
+      const resultados = await Promise.all(nomes.map(async nome => {
+        const snap = await db.collection(nome).get();
+        return nome + ': ' + snap.size;
+      }));
+      $('adminResumo').textContent = 'Registros encontrados — ' + resultados.join(' | ') + '.';
+    } catch (e) {
+      painel.hidden = true;
+      status.textContent = 'Acesso não autorizado ou falha de leitura: ' + e.message;
+      await auth.signOut();
+    }
+  }
+
+  entrar.addEventListener('click', async function(){
+    const email = $('adminEmail').value.trim();
+    const senha = $('adminSenha').value;
+    if (!email || !senha) {
+      status.textContent = 'Informe o e-mail e a senha do administrador.';
+      return;
+    }
+    entrar.disabled = true;
+    status.textContent = 'Entrando no Firebase Authentication...';
+    try {
+      await auth.signInWithEmailAndPassword(email, senha);
+    } catch (e) {
+      const mensagens = {
+        'auth/invalid-email':'O formato do e-mail é inválido.',
+        'auth/user-not-found':'Usuário não encontrado.',
+        'auth/wrong-password':'Senha incorreta.',
+        'auth/invalid-credential':'E-mail ou senha incorretos.',
+        'auth/too-many-requests':'Muitas tentativas. Aguarde e tente novamente.'
+      };
+      status.textContent = mensagens[e.code] || ('Não foi possível entrar: ' + e.message);
+      entrar.disabled = false;
+    }
+  });
+
+  sair.addEventListener('click', async function(){
+    await auth.signOut();
+    painel.hidden = true;
+    sair.hidden = true;
+    entrar.hidden = false;
+    entrar.disabled = false;
+    $('adminEmail').disabled = false;
+    $('adminSenha').disabled = false;
+    $('adminSenha').value = '';
+    status.textContent = 'Sessão encerrada.';
+  });
+
+  auth.onAuthStateChanged(user => {
+    if (user) conferirAdministrador(user);
+    else {
+      painel.hidden = true;
+      sair.hidden = true;
+      entrar.hidden = false;
+      entrar.disabled = false;
+      $('adminEmail').disabled = false;
+      $('adminSenha').disabled = false;
+    }
+  });
+})();
+</script>
+
+
+<script>
+// ALERTA-SEGURO-TESTE-LOCALIZACAO: compartilhamento voluntário, somente para demonstração autorizada.
+(function(){
+  if(!window.firebase || !firebase.apps.length) return;
+  const auth=firebase.auth(), db=firebase.firestore();
+  const $=id=>document.getElementById(id);
+  const start=$('iniciarCompartilhamento'), stop=$('pararCompartilhamento');
+  const state=$('estadoCompartilhamento'), proximity=$('estadoProximidade');
+  if(!start||!stop) return;
+  let role=null, publishTimer=null, otherMarker=null, unsubscribeVictim=null, unsubscribeAggressor=null;
+  let otherPositions={vitima:null,agressor:null};
+  let alertaPerimetroAtivo=false;
+  function mostrarAlertaGrande(distancia){
+    const tela=$('alertaTelaCheia');
+    if(!tela)return;
+    $('mensagemAlertaGrande').textContent='SEGUNDO APARELHO ENTROU NA ÁREA DE PROTEÇÃO DE 2 QUILÔMETROS.';
+    $('detalheAlertaGrande').textContent='Distância detectada: '+Math.round(distancia)+' metros. Horário: '+new Date().toLocaleTimeString('pt-BR')+'.';
+    tela.hidden=false;
+    document.body.style.overflow='hidden';
+  }
+  function fecharAlertaGrande(){
+    const tela=$('alertaTelaCheia');
+    if(tela)tela.hidden=true;
+    document.body.style.overflow='';
+  }
+  $('fecharAlertaGrande').addEventListener('click',fecharAlertaGrande);
+  function emitirAvisoPerimetro(distancia){
+    const painel=$('painelAlertaPerimetro');
+    if(!painel) return;
+    painel.textContent='⚠️ ALERTA DE TESTE: segundo aparelho dentro do perímetro de 2 km. Distância atual: '+Math.round(distancia)+' metros.';
+    painel.style.background='#fff1f0';painel.style.borderColor='#dc2626';painel.style.color='#991b1b';
+    mostrarAlertaGrande(distancia);
+    const modo=$('modo').value;
+    if(modo==='vibracao' && navigator.vibrate) navigator.vibrate([700,250,700,250,700]);
+    if(modo==='sonoro'){
+      try{const C=window.AudioContext||window.webkitAudioContext;if(C){const audio=new C(),osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.value=.18;osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+1.1);osc.onended=()=>audio.close();}}catch(e){}
+    }
+    const hist=$('historicoSOS');
+    if(hist && hist.textContent.includes('Nenhuma entrada')) hist.textContent='';
+    if(hist){const item=document.createElement('p');item.textContent=new Date().toLocaleString('pt-BR')+' — Entrada no perímetro de teste; distância '+Math.round(distancia)+' m.';hist.prepend(item);while(hist.children.length>20)hist.removeChild(hist.lastChild);}
+  }
+  function limparAvisoPerimetro(){
+    const painel=$('painelAlertaPerimetro');if(!painel)return;
+    painel.textContent='Perímetro liberado. O segundo aparelho está fora do raio de 2 km.';
+    painel.style.background='#edf8f1';painel.style.borderColor='#86c99c';painel.style.color='#245b35';
+    if(navigator.vibrate) navigator.vibrate(0);
+    fecharAlertaGrande();
+  }
+  const adminUid='g7esJjfs3PNPD1gZi8FlyZnGRVJ3';
+  const locations=db.collection('localizacoes_teste');
+  function isAdmin(user){
+    return db.collection('usuarios').doc(user.uid).get().then(doc=>{
+      const p=doc.exists?(doc.data()||{}):{};
+      return user.uid===adminUid && p.perfil==='administrador' && (p.ativo===true || p.status==='ativo');
+    });
+  }
+  function updateProximity(){
+    const v=otherPositions.vitima, a=otherPositions.agressor;
+    if(!v || !a){proximity.textContent='Aguardando o outro aparelho compartilhar a localização.';return;}
+    const d=distanciaMetros({lat:v.lat,lon:v.lon},{lat:a.lat,lon:a.lon});
+    const inside=d<=2000;
+    proximity.textContent=inside
+      ? 'ALERTA DE TESTE: os aparelhos estão a '+Math.round(d)+' m. O segundo aparelho está dentro do raio de 2 km.'
+      : 'Teste: distância entre os aparelhos: '+(d/1000).toFixed(2)+' km. O segundo aparelho está fora do raio de 2 km.';
+    if(inside && !alertaPerimetroAtivo){alertaPerimetroAtivo=true;emitirAvisoPerimetro(d);}
+    else if(inside && alertaPerimetroAtivo){const painel=$('painelAlertaPerimetro');if(painel)painel.textContent='⚠️ ALERTA DE TESTE: segundo aparelho dentro do perímetro de 2 km. Distância atual: '+Math.round(d)+' metros.';}
+    else if(!inside && alertaPerimetroAtivo){alertaPerimetroAtivo=false;limparAvisoPerimetro();}
+    else if(!inside){const painel=$('painelAlertaPerimetro');if(painel)painel.textContent='Monitoramento ativo. Nenhuma entrada no perímetro de 2 km detectada.';}
+    if(zonaCirculo && zonaSalva){
+      zonaCirculo.setStyle(inside
+        ? {color:'#dc2626',fillColor:'#ef4444',fillOpacity:0.22}
+        : {color:'#16a34a',fillColor:'#22c55e',fillOpacity:0.16});
+    }
+    if(map && window.L){
+      const p=role==='vitima'?a:v;
+      if(!otherMarker) otherMarker=L.marker([p.lat,p.lon]).addTo(map).bindTooltip('Outro aparelho (teste)');
+      else otherMarker.setLatLng([p.lat,p.lon]);
+    }
+  }
+  function listen(){
+    if(unsubscribeVictim) unsubscribeVictim();
+    if(unsubscribeAggressor) unsubscribeAggressor();
+    unsubscribeVictim=locations.doc('vitima').onSnapshot(s=>{
+      otherPositions.vitima=s.exists && s.data().compartilhando===true ? s.data() : null;
+      if(otherPositions.vitima){
+        zonaSalva={lat:otherPositions.vitima.lat,lon:otherPositions.vitima.lon,raio:2000};
+        if(typeof desenharZona==='function') desenharZona();
+      }
+      updateProximity();
+    },e=>{proximity.textContent='Falha ao ler posição de teste: '+e.message;});
+    unsubscribeAggressor=locations.doc('agressor').onSnapshot(s=>{
+      otherPositions.agressor=s.exists && s.data().compartilhando===true ? s.data() : null;
+      updateProximity();
+    },e=>{proximity.textContent='Falha ao ler posição de teste: '+e.message;});
+  }
+  async function publish(){
+    if(!role || !ultimaPosicao) return;
+    await locations.doc(role).set({
+      papel:role, lat:ultimaPosicao.lat, lon:ultimaPosicao.lon,
+      precisao:ultimaPosicao.accuracy||null, compartilhando:true,
+      atualizadoEm:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }
+  start.addEventListener('click',async()=>{
+    const user=auth.currentUser;
+    if(!user){state.textContent='Entre primeiro com a conta autorizada de demonstração.';return;}
+    if(!ativo || !ultimaPosicao){state.textContent='Inicie o GPS e aguarde uma leitura válida antes de compartilhar.';return;}
+    start.disabled=true;
+    try{
+      if(!(await isAdmin(user))) throw new Error('Apenas a conta administradora autorizada pode executar este teste.');
+      role=$('papelTeste').value;
+      await publish();
+      publishTimer=setInterval(()=>publish().catch(e=>state.textContent='Falha ao atualizar posição: '+e.message),5000);
+      listen();
+      $('papelTeste').disabled=true;stop.disabled=false;
+      state.textContent='Compartilhamento de teste ativo para '+role+'. Para encerrar, toque em PARAR.';
+    }catch(e){state.textContent=e.message;start.disabled=false;}
+  });
+  stop.addEventListener('click',async()=>{
+    if(publishTimer) clearInterval(publishTimer);
+    publishTimer=null;
+    try{if(role) await locations.doc(role).delete();}catch(e){state.textContent='Não foi possível apagar a posição: '+e.message;return;}
+    role=null;start.disabled=false;stop.disabled=true;$('papelTeste').disabled=false;
+    if(unsubscribeVictim) unsubscribeVictim();
+    if(unsubscribeAggressor) unsubscribeAggressor();
+    if(otherMarker&&map){map.removeLayer(otherMarker);otherMarker=null;}
+    otherPositions={vitima:null,agressor:null};
+    if(zonaCirculo&&typeof desenharZona==='function') desenharZona();
+    state.textContent='Compartilhamento encerrado e posição deste aparelho apagada.';
+    proximity.textContent='Aguardando posições dos dois aparelhos.';
+  });
+  auth.onAuthStateChanged(async user=>{
+    if(!user){start.disabled=true;state.textContent='Entre como administrador para liberar o teste.';return;}
+    try{
+      const ok=await isAdmin(user);
+      start.disabled=!ok;
+      state.textContent=ok?'Conta administrativa confirmada. Escolha o papel deste aparelho e inicie o GPS.':'Conta sem autorização para o teste.';
+      if(ok) listen();
+    }catch(e){start.disabled=true;state.textContent='Não foi possível validar a conta: '+e.message;}
+  });
+})();
+</script>
+
 </body></html>
